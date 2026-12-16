@@ -26,7 +26,7 @@ jobs:
       - name: Make web skeleton
         run: flutter create --platforms=web --project-name jazbeh .
       - name: Restore app code
-        run: git checkout -- lib
+        run: git checkout -- lib pubspec.yaml assets
       - name: Build web
         run: flutter build web --release --base-href "/App/"
       - uses: actions/configure-pages@v5
