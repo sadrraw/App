@@ -5,9 +5,9 @@ import '../theme.dart';
 enum Section {
   shop('چی بخرم', Icons.shopping_bag_outlined),
   places('کجا برم', Icons.location_on_outlined),
-  chat('چت‌بات', Icons.smart_toy_outlined),
-  occasions('مناسبت‌ها', Icons.calendar_month_outlined),
-  settings('تنظیمات', Icons.settings_outlined);
+  chat('چی بگم', Icons.smart_toy_outlined),
+  occasions('چت', Icons.chat_bubble_outline),
+  settings('امکانات', Icons.grid_view_rounded);
 
   const Section(this.label, this.icon);
   final String label;
@@ -41,38 +41,49 @@ class SectionRow extends StatelessWidget {
       selected: selected,
       child: InkWell(
         borderRadius: Ui.small,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        focusColor: Colors.transparent,
+        splashFactory: NoSplash.splashFactory,
         onTap: () => onOpen(section),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox.square(
-              dimension: Ui.circle,
-              child: Center(
-                child: Container(
-                  width: quick ? 51 : Ui.circle,
-                  height: quick ? 51 : Ui.circle,
-                  decoration: quick
-                      ? Ui.panel(gradient: chat ? Ui.botTile : Ui.tile, mini: true)
-                      : chat
-                          ? BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: Ui.accent,
-                              border: Border.all(
-                                color: selected ? Ui.rose : Ui.pink, width: 3,
-                              ),
-                              boxShadow: Ui.glow,
-                            )
-                          : null,
-                  alignment: Alignment.center,
-                  child: chat
-                      ? _Robot(color: quick ? Ui.wine : Ui.white)
-                      : Icon(section.icon, color: color, size: 27),
+            Transform.translate(
+              offset: Offset(0, quick ? 0 : 1.5),
+              child: SizedBox.square(
+                dimension: Ui.circle,
+                child: Center(
+                  child: Container(
+                    width: quick ? 51 : Ui.circle,
+                    height: quick ? 51 : Ui.circle,
+                    decoration: quick
+                        ? Ui.panel(gradient: chat ? Ui.botTile : Ui.tile, mini: true)
+                        : chat
+                            ? BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: Ui.accent,
+                                border: Border.all(
+                                  color: selected ? Ui.rose : Ui.pink, width: 3,
+                                ),
+                                boxShadow: Ui.glow,
+                              )
+                            : null,
+                    alignment: Alignment.center,
+                    child: chat
+                        ? _Robot(color: quick ? Ui.wine : Ui.white)
+                        : Icon(section.icon, color: color, size: 27),
+                  ),
                 ),
               ),
             ),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(section.label, style: Ui.label.copyWith(color: color)),
+            Transform.translate(
+              offset: Offset(0, quick ? 0 : -1.5),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(section.label, style: Ui.label.copyWith(color: color)),
+              ),
             ),
           ],
         ),
