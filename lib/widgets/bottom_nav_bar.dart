@@ -6,7 +6,7 @@ enum Section {
   shop('چی بخرم', Icons.shopping_bag_outlined),
   places('کجا برم', Icons.location_on_outlined),
   chat('چی بگم', Icons.smart_toy_outlined),
-  occasions('چت', Icons.chat_bubble_outline),
+  occasions('چت', Icons.mode_comment_outlined),
   settings('امکانات', Icons.grid_view_rounded);
 
   const Section(this.label, this.icon);
@@ -36,6 +36,9 @@ class SectionRow extends StatelessWidget {
     final selected = section == active;
     final chat = section == Section.chat;
     final color = selected ? Ui.primary : (quick ? Ui.ink : Ui.muted);
+    final iconOffset = quick ? 0.0 : (chat ? -4.0 : 3.0);
+    final labelOffset = quick ? 0.0 : (chat ? -2.0 : -3.0);
+
     return Semantics(
       button: true,
       selected: selected,
@@ -51,7 +54,7 @@ class SectionRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Transform.translate(
-              offset: Offset(0, quick ? 0 : 1.5),
+              offset: Offset(0, iconOffset),
               child: SizedBox.square(
                 dimension: Ui.circle,
                 child: Center(
@@ -79,7 +82,7 @@ class SectionRow extends StatelessWidget {
               ),
             ),
             Transform.translate(
-              offset: Offset(0, quick ? 0 : -1.5),
+              offset: Offset(0, labelOffset),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(section.label, style: Ui.label.copyWith(color: color)),
