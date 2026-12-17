@@ -36,8 +36,8 @@ class SectionRow extends StatelessWidget {
     final selected = section == active;
     final chat = section == Section.chat;
     final color = selected ? Ui.primary : (quick ? Ui.ink : Ui.muted);
-    final iconOffset = quick ? 0.0 : (chat ? -4.0 : 3.0);
-    final labelOffset = quick ? 0.0 : (chat ? -2.0 : -3.0);
+    final iconOffset = quick ? 0.0 : (chat ? -6.0 : 6.0);
+    final labelOffset = quick ? 0.0 : (chat ? -3.0 : -6.0);
 
     return Semantics(
       button: true,
@@ -76,7 +76,9 @@ class SectionRow extends StatelessWidget {
                     alignment: Alignment.center,
                     child: chat
                         ? _Robot(color: quick ? Ui.wine : Ui.white)
-                        : Icon(section.icon, color: color, size: 27),
+                        : section == Section.occasions
+                            ? _ChatIcon(color: color)
+                            : Icon(section.icon, color: color, size: 27),
                   ),
                 ),
               ),
@@ -92,6 +94,58 @@ class SectionRow extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _ChatIcon extends StatelessWidget {
+  const _ChatIcon({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(30, 28),
+      painter: _ChatIconPainter(color),
+    );
+  }
+}
+
+class _ChatIconPainter extends CustomPainter {
+  const _ChatIconPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final path = Path()
+      ..moveTo(11, 2)
+      ..lineTo(19, 2)
+      ..quadraticBezierTo(28, 2, 28, 11)
+      ..lineTo(28, 13)
+      ..quadraticBezierTo(28, 22, 19, 22)
+      ..lineTo(15, 22)
+      ..lineTo(9, 27)
+      ..lineTo(10, 22)
+      ..lineTo(11, 22)
+      ..quadraticBezierTo(2, 22, 2, 13)
+      ..lineTo(2, 11)
+      ..quadraticBezierTo(2, 2, 11, 2)
+      ..close();
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChatIconPainter oldDelegate) {
+    return oldDelegate.color != color;
   }
 }
 
