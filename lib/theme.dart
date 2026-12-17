@@ -1,23 +1,23 @@
 import 'package:flutter/material.dart';
 
 abstract final class Ui {
-  static const background = Color(0xFFFFF5F7);
-  static const light = Color(0xFFFDE6EE);
-  static const soft = Color(0xFFF5C8D4);
-  static const pink = Color(0xFFFEE2EC);
-  static const primary = Color(0xFFA81A40);
-  static const center = Color(0xFFA20F31);
-  static const ink = Color(0xFF2B1A22);
+  static const background = Color(0xFFFFF7F8);
+  static const light = Color(0xFFFDEAF0);
+  static const soft = Color(0xFFF4CDD8);
+  static const pink = Color(0xFFFFE7EF);
+  static const primary = Color(0xFFBE4F72);
+  static const center = Color(0xFFB84A68);
+  static const ink = Color(0xFF33252B);
   static const white = Color(0xFFFFFFFF);
-  static const muted = Color(0xFF79636D);
-  static const ruby = Color(0xFFDE2757);
-  static const wine = Color(0xFF840C34);
-  static const rose = Color(0xFFF1829F);
-  static const blush = Color(0xFFFFB8C7);
-  static const pearl = Color(0xFFFFF1EE);
+  static const muted = Color(0xFF8A747E);
+  static const ruby = Color(0xFFDE7A9B);
+  static const wine = Color(0xFF9E5A70);
+  static const rose = Color(0xFFF0A3B8);
+  static const blush = Color(0xFFF7C3D0);
+  static const pearl = Color(0xFFFFF4F1);
   static const shine = Color(0x88FFFFFF);
-  static const stroke = Color(0x32B35573);
-  static const shade = Color(0x44970C39);
+  static const stroke = Color(0x32C47A92);
+  static const shade = Color(0x35C47A92);
   static const clear = Color(0x00FFFFFF);
 
   static const xs = 4.0, sm = 8.0, md = 12.0, lg = 16.0, xl = 24.0;
@@ -35,12 +35,12 @@ abstract final class Ui {
   static const navRadius = BorderRadius.all(Radius.circular(27));
   static const circle = 56.0, lift = 12.0;
   static const shadow = [
-    BoxShadow(color: Color(0x147B2341), blurRadius: 18, offset: Offset(0, 7)),
-    BoxShadow(color: Color(0x0AA81A40), blurRadius: 3, offset: Offset(0, 2)),
+    BoxShadow(color: Color(0x18B76B84), blurRadius: 18, offset: Offset(0, 7)),
+    BoxShadow(color: Color(0x0ABE4F72), blurRadius: 3, offset: Offset(0, 2)),
   ];
   static const raised = [
-    BoxShadow(color: Color(0x28751A3A), blurRadius: 20, offset: Offset(0, 7)),
-    BoxShadow(color: Color(0x18AB294F), blurRadius: 8, offset: Offset(0, -2)),
+    BoxShadow(color: Color(0x22A85D78), blurRadius: 20, offset: Offset(0, 7)),
+    BoxShadow(color: Color(0x14BE4F72), blurRadius: 8, offset: Offset(0, -2)),
   ];
   static const glow = [
     BoxShadow(color: shade, blurRadius: 12, offset: Offset(0, 5)),
