@@ -75,7 +75,7 @@ class SectionRow extends StatelessWidget {
                             : null,
                     alignment: Alignment.center,
                     child: chat
-                        ? _Robot(color: quick ? Ui.wine : Ui.white)
+                        ? _AssistantIcon(color: quick ? Ui.wine : Ui.white)
                         : section == Section.occasions
                             ? _ChatIcon(color: color)
                             : Icon(section.icon, color: color, size: 27),
@@ -97,6 +97,73 @@ class SectionRow extends StatelessWidget {
   }
 }
 
+class _AssistantIcon extends StatelessWidget {
+  const _AssistantIcon({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(34, 34),
+      painter: _AssistantIconPainter(color),
+    );
+  }
+}
+
+class _AssistantIconPainter extends CustomPainter {
+  const _AssistantIconPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final bubble = Path()
+      ..moveTo(13, 5)
+      ..lineTo(21, 5)
+      ..quadraticBezierTo(30, 5, 30, 14)
+      ..lineTo(30, 18)
+      ..quadraticBezierTo(30, 27, 21, 27)
+      ..lineTo(16, 27)
+      ..lineTo(10, 32)
+      ..lineTo(11, 27)
+      ..lineTo(13, 27)
+      ..quadraticBezierTo(4, 27, 4, 18)
+      ..lineTo(4, 14)
+      ..quadraticBezierTo(4, 5, 13, 5)
+      ..close();
+
+    canvas.drawPath(bubble, stroke);
+
+    final sparkle = Path()
+      ..moveTo(17, 9)
+      ..quadraticBezierTo(18.4, 14.6, 24, 16)
+      ..quadraticBezierTo(18.4, 17.4, 17, 23)
+      ..quadraticBezierTo(15.6, 17.4, 10, 16)
+      ..quadraticBezierTo(15.6, 14.6, 17, 9)
+      ..close();
+
+    canvas.drawPath(
+      sparkle,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AssistantIconPainter oldDelegate) {
+    return oldDelegate.color != color;
+  }
+}
+
 class _ChatIcon extends StatelessWidget {
   const _ChatIcon({required this.color});
 
@@ -105,7 +172,7 @@ class _ChatIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      size: const Size(30, 28),
+      size: const Size(26, 24),
       painter: _ChatIconPainter(color),
     );
   }
@@ -121,23 +188,23 @@ class _ChatIconPainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
+      ..strokeWidth = 2
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
     final path = Path()
-      ..moveTo(11, 2)
-      ..lineTo(19, 2)
-      ..quadraticBezierTo(28, 2, 28, 11)
-      ..lineTo(28, 13)
-      ..quadraticBezierTo(28, 22, 19, 22)
-      ..lineTo(15, 22)
-      ..lineTo(9, 27)
-      ..lineTo(10, 22)
-      ..lineTo(11, 22)
-      ..quadraticBezierTo(2, 22, 2, 13)
-      ..lineTo(2, 11)
-      ..quadraticBezierTo(2, 2, 11, 2)
+      ..moveTo(6, 2)
+      ..lineTo(20, 2)
+      ..quadraticBezierTo(24, 2, 24, 6)
+      ..lineTo(24, 14)
+      ..quadraticBezierTo(24, 18, 20, 18)
+      ..lineTo(13, 18)
+      ..lineTo(8, 23)
+      ..lineTo(9, 18)
+      ..lineTo(6, 18)
+      ..quadraticBezierTo(2, 18, 2, 14)
+      ..lineTo(2, 6)
+      ..quadraticBezierTo(2, 2, 6, 2)
       ..close();
 
     canvas.drawPath(path, paint);
@@ -146,25 +213,6 @@ class _ChatIconPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ChatIconPainter oldDelegate) {
     return oldDelegate.color != color;
-  }
-}
-
-class _Robot extends StatelessWidget {
-  const _Robot({required this.color});
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.topCenter,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: Ui.xs),
-          child: Icon(Section.chat.icon, color: color, size: 30),
-        ),
-        Icon(Icons.favorite_rounded, color: color, size: 10),
-      ],
-    );
   }
 }
 
