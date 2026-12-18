@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'pages/chatbot_page.dart';
 import 'pages/home_page.dart';
 import 'pages/occasions_page.dart';
+import 'pages/partner_chat_page.dart';
 import 'pages/places_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shop_page.dart';
+import 'theme.dart';
 import 'widgets/bottom_nav_bar.dart';
+import 'widgets/section_page.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -15,43 +18,478 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
-  Section? _active;
+class _AppShellState extends State<AppShell>
+    with SingleTickerProviderStateMixin {
+  Section? _mainSection;
+  Section? _drawerSection;
+  Section? _returnSection;
+  bool _sheetVisible = false;
 
-  void _open(Section? section) {
-    FocusManager.instance.primaryFocus?.unfocus();
-    ScaffoldMessenger.of(context).clearSnackBars();
-    setState(() => _active = section);
+  late final AnimationController _sheetController;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 270),
+      reverseDuration: const Duration(milliseconds: 220),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.dismissed && mounted) {
+          setState(() => _sheetVisible = false);
+        }
+      });
   }
 
-  void _home() => _open(null);
+  @override
+  void dispose() {
+    _sheetController.dispose();
+    super.dispose();
+  }
+
+  bool get _drawerOpen => _drawerSection != null;
+
+  int get _pageIndex {
+    if (_drawerSection == Section.occasions) return 5;
+    if (_drawerSection == Section.settings) return 6;
+
+    switch (_mainSection) {
+      case Section.shop:
+        return 1;
+      case Section.places:
+        return 2;
+      case Section.chat:
+        return 3;
+      case Section.occasions:
+        return 4;
+      case Section.settings:
+      case null:
+        return 0;
+    }
+  }
+
+  Section? get _bottomNavigationSection {
+    if (_sheetVisible || _drawerOpen) return Section.settings;
+    return _mainSection;
+  }
+
+  void _clearTransientUi() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    ScaffoldMessenger.of(context).clearSnackBars();
+  }
+
+  void _open(Section section) {
+    _clearTransientUi();
+
+    if (section == Section.settings) {
+      _toggleSheet();
+      return;
+    }
+
+    setState(() {
+      _sheetVisible = false;
+      _drawerSection = null;
+      _returnSection = null;
+      _mainSection = section;
+    });
+  }
+
+  void _home() {
+    _clearTransientUi();
+    setState(() {
+      _sheetVisible = false;
+      _drawerSection = null;
+      _returnSection = null;
+      _mainSection = null;
+    });
+  }
+
+  void _toggleSheet() {
+    if (_sheetVisible) {
+      _closeSheet();
+    } else {
+      _clearTransientUi();
+      setState(() => _sheetVisible = true);
+      _sheetController.forward(from: 0);
+    }
+  }
+
+  void _closeSheet() {
+    if (!_sheetVisible) return;
+    _sheetController.reverse();
+  }
+
+  void _openDrawerPage(Section section) {
+    _clearTransientUi();
+
+    if (section != Section.occasions && section != Section.settings) {
+      return;
+    }
+
+    setState(() {
+      _returnSection ??= _mainSection;
+      _drawerSection = section;
+    });
+    _sheetController.reverse();
+  }
+
+  void _leaveDrawer() {
+    _clearTransientUi();
+    setState(() {
+      _drawerSection = null;
+      _mainSection = _returnSection;
+      _returnSection = null;
+    });
+  }
+
+  void _demoEntry() {
+    _clearTransientUi();
+    _closeSheet();
+
+    Future<void>.delayed(const Duration(milliseconds: 260), () {
+      if (!mounted) return;
+      notice(
+        context,
+        'این بخش در نسخه نمایشی هنوز فعال نیست',
+      );
+    });
+  }
+
+  void _handleBack() {
+    if (_sheetVisible) {
+      _closeSheet();
+      return;
+    }
+
+    if (_drawerOpen) {
+      _leaveDrawer();
+      return;
+    }
+
+    if (_mainSection != null) {
+      _home();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return PopScope<void>(
-      canPop: _active == null,
+      canPop: !_sheetVisible && !_drawerOpen && _mainSection == null,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _active != null) _home();
+        if (!didPop) _handleBack();
       },
       child: Scaffold(
-        body: SafeArea(
-          top: false,
-          bottom: false,
-          child: IndexedStack(
-            index: (_active?.index ?? -1) + 1,
-            children: [
-              HomePage(onOpen: _open),
-              ShopPage(onHome: _home),
-              PlacesPage(onHome: _home),
-              ChatbotPage(onHome: _home),
-              OccasionsPage(onHome: _home),
-              SettingsPage(onHome: _home),
-            ],
-          ),
+        body: Stack(
+          children: [
+            IndexedStack(
+              index: _pageIndex,
+              children: [
+                HomePage(onOpen: _open),
+                ShopPage(onHome: _home),
+                PlacesPage(onHome: _home),
+                ChatbotPage(onHome: _home),
+                PartnerChatPage(onHome: _home),
+                OccasionsPage(onHome: _leaveDrawer),
+                SettingsPage(onHome: _leaveDrawer),
+              ],
+            ),
+            if (_sheetVisible)
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _sheetController,
+                  builder: (context, child) {
+                    final progress = Curves.easeOut.transform(
+                      _sheetController.value,
+                    );
+
+                    return Stack(
+                      children: [
+                        Opacity(
+                          opacity: .32 * progress,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _closeSheet,
+                            child: const ColoredBox(color: Ui.ink),
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: FractionalTranslation(
+                            translation: Offset(0, 1 - progress),
+                            child: child,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                  child: _FeaturesSheet(
+                    onClose: _closeSheet,
+                    onDrawerPage: _openDrawerPage,
+                    onDemoEntry: _demoEntry,
+                  ),
+                ),
+              ),
+          ],
         ),
         bottomNavigationBar: Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-          child: BottomNavBar(active: _active, onOpen: _open),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: BottomNavBar(
+            active: _bottomNavigationSection,
+            onOpen: _open,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeaturesSheet extends StatelessWidget {
+  const _FeaturesSheet({
+    required this.onClose,
+    required this.onDrawerPage,
+    required this.onDemoEntry,
+  });
+
+  final VoidCallback onClose;
+  final ValueChanged<Section> onDrawerPage;
+  final VoidCallback onDemoEntry;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxHeight = constraints.maxHeight * .78;
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(Ui.sm, 0, Ui.sm, Ui.sm),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: Material(
+              color: Ui.white,
+              elevation: 0,
+              borderRadius: const BorderRadius.all(
+                Radius.circular(20),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Ui.white,
+                  border: Border.all(color: Ui.stroke),
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(20),
+                  ),
+                  boxShadow: Ui.raised,
+                ),
+                child: _SheetContent(
+                  onClose: onClose,
+                  onDrawerPage: onDrawerPage,
+                  onDemoEntry: onDemoEntry,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SheetContent extends StatefulWidget {
+  const _SheetContent({
+    required this.onClose,
+    required this.onDrawerPage,
+    required this.onDemoEntry,
+  });
+
+  final VoidCallback onClose;
+  final ValueChanged<Section> onDrawerPage;
+  final VoidCallback onDemoEntry;
+
+  @override
+  State<_SheetContent> createState() => _SheetContentState();
+}
+
+class _SheetContentState extends State<_SheetContent> {
+  double _dragDistance = 0;
+
+  void _dragStart(DragStartDetails details) {
+    _dragDistance = 0;
+  }
+
+  void _dragUpdate(DragUpdateDetails details) {
+    if (details.primaryDelta != null && details.primaryDelta! > 0) {
+      _dragDistance += details.primaryDelta!;
+    }
+  }
+
+  void _dragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (_dragDistance > 90 || velocity > 700) {
+      widget.onClose();
+    }
+    _dragDistance = 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onVerticalDragStart: _dragStart,
+            onVerticalDragUpdate: _dragUpdate,
+            onVerticalDragEnd: _dragEnd,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Ui.lg,
+                Ui.sm,
+                Ui.sm,
+                Ui.xs,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 4,
+                          decoration: const ShapeDecoration(
+                            color: Ui.soft,
+                            shape: StadiumBorder(),
+                          ),
+                        ),
+                        Ui.gap,
+                        const Text('امکانات', style: Ui.heading),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'بستن',
+                    onPressed: widget.onClose,
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: Ui.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Ui.md,
+                Ui.xs,
+                Ui.md,
+                Ui.lg,
+              ),
+              child: Column(
+                children: [
+                  _FeatureRow(
+                    icon: Icons.event_outlined,
+                    title: 'مناسبت‌ها',
+                    onTap: () => widget.onDrawerPage(Section.occasions),
+                  ),
+                  _FeatureRow(
+                    icon: Icons.pets_rounded,
+                    title: 'پت مشترک',
+                    onTap: widget.onDemoEntry,
+                  ),
+                  _FeatureRow(
+                    icon: Icons.sports_esports_outlined,
+                    title: 'بازی دونفره',
+                    onTap: widget.onDemoEntry,
+                  ),
+                  _FeatureRow(
+                    icon: Icons.question_answer_outlined,
+                    title: 'سؤال روزانه',
+                    onTap: widget.onDemoEntry,
+                  ),
+                  _FeatureRow(
+                    icon: Icons.auto_stories_outlined,
+                    title: 'خاطره‌ها',
+                    onTap: widget.onDemoEntry,
+                  ),
+                  _FeatureRow(
+                    icon: Icons.calendar_month_outlined,
+                    title: 'شمارش روزهای رابطه',
+                    onTap: widget.onDemoEntry,
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: Ui.xs),
+                    child: Divider(color: Ui.stroke, height: 1),
+                  ),
+                  _FeatureRow(
+                    icon: Icons.settings_outlined,
+                    title: 'تنظیمات',
+                    onTap: () => widget.onDrawerPage(Section.settings),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeatureRow extends StatelessWidget {
+  const _FeatureRow({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: title,
+      child: InkWell(
+        borderRadius: Ui.small,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Ui.sm,
+            vertical: Ui.xs,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: Ui.panel(
+                  gradient: Ui.botTile,
+                  mini: true,
+                ),
+                child: Icon(icon, color: Ui.wine, size: 24),
+              ),
+              Ui.across,
+              Expanded(
+                child: Text(
+                  title,
+                  style: Ui.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Icon(
+                Icons.chevron_left_rounded,
+                color: Ui.muted,
+              ),
+            ],
+          ),
         ),
       ),
     );
