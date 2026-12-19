@@ -18,8 +18,8 @@ class PatternBackground extends StatelessWidget {
 class _PatternPainter extends CustomPainter {
   const _PatternPainter();
 
-  static const _shadeA = Color(0x32E8A9BE);
-  static const _shadeB = Color(0x25E8A9BE);
+  static const _shadeA = Color(0x24E8A9BE);
+  static const _shadeB = Color(0x1AE8A9BE);
   static const _cell = 58.0;
   static const _variantCount = 14;
 
