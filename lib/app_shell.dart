@@ -9,6 +9,7 @@ import 'pages/settings_page.dart';
 import 'pages/shop_page.dart';
 import 'theme.dart';
 import 'widgets/bottom_nav_bar.dart';
+import 'widgets/pattern_background.dart';
 import 'widgets/section_page.dart';
 
 class AppShell extends StatefulWidget {
@@ -194,6 +195,7 @@ class _AppShellState extends State<AppShell>
       child: Scaffold(
         body: Stack(
           children: [
+            const Positioned.fill(child: PatternBackground()),
             IndexedStack(
               index: _pageIndex,
               children: [

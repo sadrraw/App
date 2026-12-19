@@ -483,9 +483,12 @@ class _MessageComposer extends StatelessWidget {
           IconButton(
             tooltip: 'ارسال پیام',
             onPressed: onSend,
-            icon: const Icon(
-              Icons.send_rounded,
-              color: Ui.primary,
+            icon: const Directionality(
+              textDirection: TextDirection.ltr,
+              child: Icon(
+                Icons.send_rounded,
+                color: Ui.primary,
+              ),
             ),
           ),
         ],
