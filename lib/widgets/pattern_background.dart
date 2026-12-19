@@ -18,8 +18,8 @@ class PatternBackground extends StatelessWidget {
 class _PatternPainter extends CustomPainter {
   const _PatternPainter();
 
-  static const _shadeA = Color(0x3AE8A9BE);
-  static const _shadeB = Color(0x2CE8A9BE);
+  static const _shadeA = Color(0x32E8A9BE);
+  static const _shadeB = Color(0x25E8A9BE);
   static const _cell = 58.0;
   static const _variantCount = 14;
 
@@ -36,13 +36,18 @@ class _PatternPainter extends CustomPainter {
 
     for (var row = 0; row < rows; row++) {
       for (var col = -1; col < cols; col++) {
-        final x = col * _cell + (row.isOdd ? _cell / 2 : 0);
-        final y = row * _cell;
         final hash = _hash(row, col);
+        final shiftHash = _hash(row * 3 + 7, col * 5 - 4);
+        final jitterX =
+            (((shiftHash & 0xFFFF) / 0xFFFF) * 2 - 1) * _cell * 0.28;
+        final jitterY =
+            ((((shiftHash >> 16) & 0xFFFF) / 0xFFFF) * 2 - 1) * _cell * 0.28;
+        final x = col * _cell + _cell * 0.5 + jitterX;
+        final y = row * _cell + _cell * 0.5 + jitterY;
         final variant = hash % _variantCount;
         final shade = ((hash ~/ _variantCount) & 1) == 0 ? _shadeA : _shadeB;
-        final scale = 0.84 + ((hash ~/ 7) % 5) * 0.07;
-        final rotation = ((hash ~/ 13) % 7 - 3) * 0.065;
+        final scale = 0.78 + ((hash ~/ 7) % 8) * 0.043;
+        final rotation = ((hash ~/ 13) % 8 - 4) * 0.075;
 
         paint.color = shade;
 
@@ -57,8 +62,9 @@ class _PatternPainter extends CustomPainter {
   }
 
   int _hash(int row, int col) {
-    final value = row * 31 + col * 17 + row * col * 11;
-    return (value * 2654435761) & 0x7fffffff;
+    final value = row * 374761393 + col * 668265263 + row * col * 1274126177;
+    final mixed = (value ^ (value >> 15)) * 2246822519;
+    return (mixed ^ (mixed >> 13)) & 0x7fffffff;
   }
 
   void _drawIcon(Canvas canvas, int variant, Paint paint) {
