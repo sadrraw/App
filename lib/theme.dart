@@ -106,7 +106,7 @@ abstract final class Ui {
 
   static ThemeData get theme => ThemeData(
     fontFamily: 'Vazirmatn',
-    scaffoldBackgroundColor: background,
+    scaffoldBackgroundColor: white,
     colorScheme: ColorScheme.fromSeed(seedColor: primary).copyWith(
       primary: primary, onPrimary: white, surface: white, onSurface: ink,
       secondaryContainer: pink, onSecondaryContainer: center,

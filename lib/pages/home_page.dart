@@ -188,7 +188,7 @@ class _IntroState extends State<_Intro> {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: Ui.heroGradient, borderRadius: Ui.heroRadius),
+      decoration: const BoxDecoration(color: Ui.white, borderRadius: Ui.heroRadius),
       child: SafeArea(
         bottom: false,
         child: Stack(children: [

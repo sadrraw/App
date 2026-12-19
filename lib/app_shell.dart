@@ -23,7 +23,7 @@ class _AppShellState extends State<AppShell>
   Section? _mainSection;
   Section? _drawerSection;
   Section? _returnSection;
-  bool _sheetVisible = false;
+  bool _sheetOpen = false;
 
   late final AnimationController _sheetController;
 
@@ -36,7 +36,7 @@ class _AppShellState extends State<AppShell>
       reverseDuration: const Duration(milliseconds: 220),
     )..addStatusListener((status) {
         if (status == AnimationStatus.dismissed && mounted) {
-          setState(() => _sheetVisible = false);
+          setState(() {});
         }
       });
   }
@@ -48,6 +48,8 @@ class _AppShellState extends State<AppShell>
   }
 
   bool get _drawerOpen => _drawerSection != null;
+
+  bool get _sheetVisible => _sheetOpen || !_sheetController.isDismissed;
 
   int get _pageIndex {
     if (_drawerSection == Section.occasions) return 5;
@@ -86,8 +88,8 @@ class _AppShellState extends State<AppShell>
       return;
     }
 
+    _dismissSheetImmediately();
     setState(() {
-      _sheetVisible = false;
       _drawerSection = null;
       _returnSection = null;
       _mainSection = section;
@@ -96,8 +98,8 @@ class _AppShellState extends State<AppShell>
 
   void _home() {
     _clearTransientUi();
+    _dismissSheetImmediately();
     setState(() {
-      _sheetVisible = false;
       _drawerSection = null;
       _returnSection = null;
       _mainSection = null;
@@ -105,18 +107,28 @@ class _AppShellState extends State<AppShell>
   }
 
   void _toggleSheet() {
-    if (_sheetVisible) {
+    if (_sheetOpen) {
       _closeSheet();
-    } else {
-      _clearTransientUi();
-      setState(() => _sheetVisible = true);
-      _sheetController.forward(from: 0);
+      return;
     }
+    _clearTransientUi();
+    setState(() => _sheetOpen = true);
+    _sheetController.forward();
   }
 
   void _closeSheet() {
-    if (!_sheetVisible) return;
+    if (!_sheetOpen && _sheetController.isDismissed) return;
+    if (_sheetOpen) {
+      setState(() => _sheetOpen = false);
+    }
     _sheetController.reverse();
+  }
+
+  void _dismissSheetImmediately() {
+    _sheetOpen = false;
+    if (!_sheetController.isDismissed) {
+      _sheetController.reset();
+    }
   }
 
   void _openDrawerPage(Section section) {
@@ -129,6 +141,7 @@ class _AppShellState extends State<AppShell>
     setState(() {
       _returnSection ??= _mainSection;
       _drawerSection = section;
+      _sheetOpen = false;
     });
     _sheetController.reverse();
   }
@@ -204,12 +217,14 @@ class _AppShellState extends State<AppShell>
 
                     return Stack(
                       children: [
-                        Opacity(
-                          opacity: .32 * progress,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: _closeSheet,
-                            child: const ColoredBox(color: Ui.ink),
+                        Positioned.fill(
+                          child: Opacity(
+                            opacity: .32 * progress,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _closeSheet,
+                              child: const ColoredBox(color: Ui.ink),
+                            ),
                           ),
                         ),
                         Align(
@@ -231,15 +246,13 @@ class _AppShellState extends State<AppShell>
               ),
           ],
         ),
-        bottomNavigationBar: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: BottomNavBar(
-            active: _bottomNavigationSection,
-            onOpen: _open,
-          ),
-        ),
+        bottomNavigationBar:
+            MediaQuery.viewInsetsOf(context).bottom > 0
+                ? null
+                : BottomNavBar(
+                    active: _bottomNavigationSection,
+                    onOpen: _open,
+                  ),
       ),
     );
   }
