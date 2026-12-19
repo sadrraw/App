@@ -339,8 +339,21 @@ class _MessageComposer extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Ui.sm, Ui.xs, Ui.sm, Ui.sm),
       child: Row(
+        textDirection: TextDirection.ltr,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          IconButton(
+            tooltip: 'افزودن عکس',
+            onPressed: () => notice(
+              context,
+              'افزودن عکس در نسخه نمایشی هنوز فعال نیست',
+            ),
+            icon: const Icon(
+              Icons.add_photo_alternate_outlined,
+              color: Ui.primary,
+            ),
+          ),
+          Ui.across,
           Expanded(
             child: TextField(
               controller: controller,
