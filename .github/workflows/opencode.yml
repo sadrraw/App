@@ -23,7 +23,15 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Install OpenCode 1.19.6
+        shell: bash
+        run: |
+          curl -fsSL https://opencode.ai/install | bash -s -- --version 1.19.6
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+
       - name: Run OpenCode
-        uses: anomalyco/opencode/github@latest
-        with:
-          model: opencode/deepseek-v4.1-flash-free
+        shell: bash
+        run: opencode github run
+        env:
+          MODEL: opencode/deepseek-v4.1-flash-free
+          MENTIONS: /opencode,/oc
