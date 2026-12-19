@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'pages/chatbot_page.dart';
@@ -193,6 +194,7 @@ class _AppShellState extends State<AppShell>
         if (!didPop) _handleBack();
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: !kIsWeb,
         body: Stack(
           children: [
             const Positioned.fill(child: PatternBackground()),
