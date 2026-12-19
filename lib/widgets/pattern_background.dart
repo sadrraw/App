@@ -18,15 +18,16 @@ class PatternBackground extends StatelessWidget {
 class _PatternPainter extends CustomPainter {
   const _PatternPainter();
 
-  static const _ink = Color(0x1FE8A9BE);
-  static const _cell = 118.0;
+  static const _shadeA = Color(0x3AE8A9BE);
+  static const _shadeB = Color(0x2CE8A9BE);
+  static const _cell = 58.0;
+  static const _variantCount = 14;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = _ink
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.15
+      ..strokeWidth = 1.25
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
@@ -35,18 +36,29 @@ class _PatternPainter extends CustomPainter {
 
     for (var row = 0; row < rows; row++) {
       for (var col = -1; col < cols; col++) {
-        if ((row + col) % 3 == 0) continue;
-
         final x = col * _cell + (row.isOdd ? _cell / 2 : 0);
         final y = row * _cell;
-        final variant = ((row * 7 + col * 3) % 7 + 7) % 7;
+        final hash = _hash(row, col);
+        final variant = hash % _variantCount;
+        final shade = ((hash ~/ _variantCount) & 1) == 0 ? _shadeA : _shadeB;
+        final scale = 0.84 + ((hash ~/ 7) % 5) * 0.07;
+        final rotation = ((hash ~/ 13) % 7 - 3) * 0.065;
+
+        paint.color = shade;
 
         canvas.save();
         canvas.translate(x, y);
+        canvas.rotate(rotation);
+        canvas.scale(scale);
         _drawIcon(canvas, variant, paint);
         canvas.restore();
       }
     }
+  }
+
+  int _hash(int row, int col) {
+    final value = row * 31 + col * 17 + row * col * 11;
+    return (value * 2654435761) & 0x7fffffff;
   }
 
   void _drawIcon(Canvas canvas, int variant, Paint paint) {
@@ -69,8 +81,29 @@ class _PatternPainter extends CustomPainter {
       case 5:
         _calendar(canvas, paint);
         break;
-      default:
+      case 6:
         _sparkles(canvas, paint);
+        break;
+      case 7:
+        _camera(canvas, paint);
+        break;
+      case 8:
+        _pin(canvas, paint);
+        break;
+      case 9:
+        _smiley(canvas, paint);
+        break;
+      case 10:
+        _star(canvas, paint);
+        break;
+      case 11:
+        _musicNote(canvas, paint);
+        break;
+      case 12:
+        _ticket(canvas, paint);
+        break;
+      default:
+        _bag(canvas, paint);
         break;
     }
   }
@@ -178,6 +211,110 @@ class _PatternPainter extends CustomPainter {
     );
     canvas.drawLine(const Offset(6.5, -6), const Offset(6.5, -2), paint);
     canvas.drawLine(const Offset(4.5, -4), const Offset(8.5, -4), paint);
+  }
+
+  void _camera(Canvas canvas, Paint paint) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-8, -5, 16, 11.5),
+        const Radius.circular(2.5),
+      ),
+      paint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(-4, -5)
+        ..lineTo(-3, -7.5)
+        ..lineTo(3, -7.5)
+        ..lineTo(4, -5),
+      paint,
+    );
+    canvas.drawCircle(const Offset(0, .8), 3.2, paint);
+  }
+
+  void _pin(Canvas canvas, Paint paint) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 8)
+        ..cubicTo(-2.5, 4.5, -6.5, 1, -6.5, -2.5)
+        ..cubicTo(-6.5, -6.2, -3.6, -8.5, 0, -8.5)
+        ..cubicTo(3.6, -8.5, 6.5, -6.2, 6.5, -2.5)
+        ..cubicTo(6.5, 1, 2.5, 4.5, 0, 8)
+        ..close(),
+      paint,
+    );
+    canvas.drawCircle(const Offset(0, -2.5), 2.2, paint);
+  }
+
+  void _smiley(Canvas canvas, Paint paint) {
+    canvas.drawCircle(Offset.zero, 8, paint);
+    canvas.drawCircle(const Offset(-2.8, -2), .8, paint);
+    canvas.drawCircle(const Offset(2.8, -2), .8, paint);
+    canvas.drawArc(
+      const Rect.fromLTWH(-4.5, -2, 9, 7),
+      0.35,
+      math.pi - 0.7,
+      false,
+      paint,
+    );
+  }
+
+  void _star(Canvas canvas, Paint paint) {
+    final path = Path();
+    const outer = 8.5;
+    const inner = 3.8;
+    for (var i = 0; i < 10; i++) {
+      final radius = i.isEven ? outer : inner;
+      final angle = i * math.pi / 5 - math.pi / 2;
+      final point = Offset(
+        radius * math.cos(angle),
+        radius * math.sin(angle),
+      );
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    path.close();
+    canvas.drawPath(path, paint);
+  }
+
+  void _musicNote(Canvas canvas, Paint paint) {
+    canvas.drawLine(const Offset(-1, 5.5), const Offset(-3, -5), paint);
+    canvas.drawLine(const Offset(-3, -5), const Offset(6, -7), paint);
+    canvas.drawLine(const Offset(6, -7), const Offset(6, -1), paint);
+    canvas.drawOval(const Rect.fromLTWH(-7.5, 4, 6.5, 4.5), paint);
+    canvas.drawOval(const Rect.fromLTWH(2.5, 1, 6, 4), paint);
+  }
+
+  void _ticket(Canvas canvas, Paint paint) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-8, -5, 16, 10),
+        const Radius.circular(2),
+      ),
+      paint,
+    );
+    canvas.drawLine(const Offset(-1.5, -5), const Offset(-1.5, 5), paint);
+    canvas.drawCircle(const Offset(3.5, 0), 1.1, paint);
+  }
+
+  void _bag(Canvas canvas, Paint paint) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-7, -3, 14, 11),
+        const Radius.circular(2),
+      ),
+      paint,
+    );
+    canvas.drawArc(
+      const Rect.fromLTWH(-3.8, -8.5, 7.6, 8),
+      math.pi,
+      math.pi,
+      false,
+      paint,
+    );
   }
 
   @override
