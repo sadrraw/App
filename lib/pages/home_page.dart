@@ -60,7 +60,7 @@ class HomePage extends StatelessWidget {
         child: ListView(
           primary: false,
           padding: EdgeInsets.only(
-            bottom: 144 + MediaQuery.of(context).padding.bottom,
+            bottom: 112 + MediaQuery.of(context).padding.bottom,
           ),
           children: [
             const _HomeHero(),
@@ -69,51 +69,51 @@ class HomePage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: Ui.lg),
+                  const SizedBox(height: Ui.md),
                   _PhotoCard(
                     imagePath: 'assets/images/home_chi_begam.webp',
                     title: 'چی بگم',
                     description:
                         'دستیار هوش مصنوعی رابطه؛ چی بگی و چطور بگی',
                     buttonLabel: 'شروع گفت‌وگو',
-                    imageHeight: 170,
+                    imageHeight: 104,
                     imageAlignment: const Alignment(0, -0.15),
                     onTap: () => onOpen(Section.chat),
                   ),
-                  const SizedBox(height: Ui.lg),
+                  const SizedBox(height: Ui.md),
                   _PhotoCard(
                     imagePath: 'assets/images/home_koja_beram.webp',
                     title: 'کجا برم',
                     description: 'کافه، رستوران و مکان‌های قرار نزدیک تو',
                     buttonLabel: 'دیدن مکان‌ها',
-                    imageHeight: 150,
+                    imageHeight: 92,
                     imageAlignment: const Alignment(0, 0.1),
                     onTap: () => onOpen(Section.places),
                   ),
-                  const SizedBox(height: Ui.lg),
+                  const SizedBox(height: Ui.md),
                   _PhotoCard(
                     imagePath: 'assets/images/home_chi_bekharam.webp',
                     title: 'چی بخرم',
                     description: 'هدیه و گل برای هر مناسبت',
                     buttonLabel: 'دیدن هدیه‌ها',
-                    imageHeight: 150,
+                    imageHeight: 92,
                     imageAlignment: const Alignment(0.65, 0.15),
                     onTap: () => onOpen(Section.shop),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 18),
                   Semantics(
                     header: true,
                     child: Text(
                       'امکانات دیگر برنامه',
                       textAlign: TextAlign.start,
                       style: Ui.heading.copyWith(
-                        fontSize: 19,
+                        fontSize: 17,
                         color: _HomeStyle.deepRose,
                         height: 1.6,
                       ),
                     ),
                   ),
-                  const SizedBox(height: Ui.lg),
+                  const SizedBox(height: Ui.md),
                   for (int i = 0; i < _features.length; i += 2) ...[
                     if (i > 0) Ui.space,
                     IntrinsicHeight(
@@ -238,7 +238,7 @@ class _HomeHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
-    final heroHeight = (screenWidth * 0.53).clamp(190.0, 220.0).toDouble();
+    final heroHeight = (screenWidth * 0.36).clamp(132.0, 152.0).toDouble();
 
     return DecoratedBox(
       decoration: const BoxDecoration(
@@ -293,7 +293,7 @@ class _HomeHero extends StatelessWidget {
                               'لاویک',
                               textAlign: TextAlign.start,
                               style: Ui.hero.copyWith(
-                                fontSize: 44,
+                                fontSize: 34,
                                 fontWeight: FontWeight.w700,
                                 height: 1.35,
                                 color: _HomeStyle.heroRose,
@@ -312,7 +312,7 @@ class _HomeHero extends StatelessWidget {
                             'همه‌چیز برای رابطه‌ات، در یک اپ',
                             textAlign: TextAlign.start,
                             style: Ui.body.copyWith(
-                              fontSize: 14.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w500,
                               height: 1.7,
                               color: _HomeStyle.subtitle,
@@ -388,10 +388,10 @@ class _PhotoCard extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      Ui.lg,
                       Ui.md,
-                      Ui.lg,
-                      Ui.lg,
+                      Ui.sm,
+                      Ui.md,
+                      Ui.md,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,7 +400,7 @@ class _PhotoCard extends StatelessWidget {
                           title,
                           textAlign: TextAlign.start,
                           style: Ui.heading.copyWith(
-                            fontSize: 20,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                             color: _HomeStyle.deepRose,
                             height: 1.5,
@@ -411,13 +411,13 @@ class _PhotoCard extends StatelessWidget {
                           description,
                           textAlign: TextAlign.start,
                           style: Ui.note.copyWith(
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: _HomeStyle.description,
                             height: 1.7,
                           ),
                         ),
-                        const SizedBox(height: Ui.md),
+                        const SizedBox(height: Ui.sm),
                         _RosePill(label: buttonLabel),
                       ],
                     ),
@@ -474,10 +474,10 @@ class _RosePill extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(
-          20,
-          9,
-          Ui.lg,
-          9,
+          16,
+          6,
+          Ui.md,
+          6,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -488,7 +488,7 @@ class _RosePill extends StatelessWidget {
                 label,
                 textAlign: TextAlign.center,
                 style: Ui.button.copyWith(
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                   height: 1.55,
                 ),
@@ -545,7 +545,7 @@ class _FeatureTile extends StatelessWidget {
             splashColor: _HomeStyle.splash,
             highlightColor: _HomeStyle.highlight,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 108),
+              constraints: const BoxConstraints(minHeight: 76),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: Ui.sm,
@@ -556,8 +556,8 @@ class _FeatureTile extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 48,
-                      height: 48,
+                      width: 38,
+                      height: 38,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         gradient: _HomeStyle.iconGradient,
@@ -576,7 +576,7 @@ class _FeatureTile extends StatelessWidget {
                       child: Icon(
                         icon,
                         color: Ui.primary,
-                        size: 26,
+                        size: 22,
                       ),
                     ),
                     const SizedBox(height: Ui.sm),
@@ -584,7 +584,7 @@ class _FeatureTile extends StatelessWidget {
                       label,
                       textAlign: TextAlign.center,
                       style: Ui.label.copyWith(
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: _HomeStyle.deepRose,
                         height: 1.6,
