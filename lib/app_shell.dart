@@ -202,7 +202,7 @@ class _AppShellState extends State<AppShell>
                 HomePage(onOpen: _open),
                 ShopPage(onHome: _home),
                 PlacesPage(onHome: _home),
-                ChatbotPage(onHome: _home),
+                ChatbotPage(onHome: _home, onOpen: _open),
                 PartnerChatPage(onHome: _home),
                 OccasionsPage(onHome: _leaveDrawer),
                 SettingsPage(onHome: _leaveDrawer),
