@@ -368,25 +368,12 @@ class _PhotoCard extends StatelessWidget {
           borderRadius: _HomeStyle.cardRadius,
           child: Stack(
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    height: imageHeight,
-                    child: ColoredBox(
-                      color: Ui.light,
-                      child: Image.asset(
-                        imagePath,
-                        width: double.infinity,
-                        height: imageHeight,
-                        fit: BoxFit.cover,
-                        alignment: imageAlignment,
-                        filterQuality: FilterQuality.medium,
-                        excludeFromSemantics: true,
-                      ),
-                    ),
-                  ),
-                  Padding(
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Padding(
                     padding: const EdgeInsets.fromLTRB(
                       Ui.md,
                       Ui.sm,
@@ -421,8 +408,24 @@ class _PhotoCard extends StatelessWidget {
                         _RosePill(label: buttonLabel),
                       ],
                     ),
-                  ),
-                ],
+                      ),
+                    ),
+                    SizedBox(
+                      width: 118,
+                      child: ColoredBox(
+                        color: Ui.light,
+                        child: Image.asset(
+                          imagePath,
+                          width: 118,
+                          fit: BoxFit.cover,
+                          alignment: imageAlignment,
+                          filterQuality: FilterQuality.medium,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               Positioned.fill(
                 child: IgnorePointer(
