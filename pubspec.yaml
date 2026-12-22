@@ -16,6 +16,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/home_hero.webp
+    - assets/images/home_chi_begam.webp
+    - assets/images/home_koja_beram.webp
+    - assets/images/home_chi_bekharam.webp
   fonts:
     - family: Vazirmatn
       fonts:
