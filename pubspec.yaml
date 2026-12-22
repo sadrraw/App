@@ -21,6 +21,10 @@ flutter:
     - assets/images/home_chi_begam.webp
     - assets/images/home_koja_beram.webp
     - assets/images/home_chi_bekharam.webp
+    - assets/images/place_cafe.webp
+    - assets/images/place_restaurant.webp
+    - assets/images/place_cinema.webp
+    - assets/images/place_flower.webp
   fonts:
     - family: Vazirmatn
       fonts:
