@@ -361,35 +361,41 @@ class _SheetContentState extends State<_SheetContent> {
             onVerticalDragEnd: _dragEnd,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                Ui.lg,
+                Ui.sm,
                 Ui.sm,
                 Ui.sm,
                 Ui.xs,
               ),
-              child: Row(
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 4,
-                          decoration: const ShapeDecoration(
-                            color: Ui.soft,
-                            shape: StadiumBorder(),
-                          ),
+                  Column(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 4,
+                        decoration: const ShapeDecoration(
+                          color: Ui.soft,
+                          shape: StadiumBorder(),
                         ),
-                        Ui.gap,
-                        const Text('امکانات', style: Ui.heading),
-                      ],
-                    ),
+                      ),
+                      Ui.gap,
+                      const Text(
+                        'امکانات',
+                        style: Ui.heading,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: 'بستن',
-                    onPressed: widget.onClose,
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: Ui.muted,
+                  Positioned(
+                    right: 0,
+                    child: IconButton(
+                      tooltip: 'بستن',
+                      onPressed: widget.onClose,
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Ui.muted,
+                      ),
                     ),
                   ),
                 ],
