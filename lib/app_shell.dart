@@ -416,6 +416,11 @@ class _SheetContentState extends State<_SheetContent> {
               child: Column(
                 children: [
                   _FeatureRow(
+                    icon: Icons.groups_outlined,
+                    title: 'دورهمی',
+                    onTap: widget.onDemoEntry,
+                  ),
+                  _FeatureRow(
                     icon: Icons.event_outlined,
                     title: 'مناسبت‌ها',
                     onTap: () => widget.onDrawerPage(Section.occasions),
@@ -448,6 +453,11 @@ class _SheetContentState extends State<_SheetContent> {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: Ui.xs),
                     child: Divider(color: Ui.stroke, height: 1),
+                  ),
+                  _FeatureRow(
+                    icon: Icons.storefront_outlined,
+                    title: 'افزودن کسب‌وکار',
+                    onTap: widget.onDemoEntry,
                   ),
                   _FeatureRow(
                     icon: Icons.settings_outlined,
