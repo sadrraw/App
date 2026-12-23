@@ -1045,8 +1045,6 @@ class _DetailPhotoHeader extends StatelessWidget {
                     onTap: onFavourite,
                   ),
                 ],
-              ),
-            ),
             ),
           ],
         ),
