@@ -1957,6 +1957,9 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
   int _category = 0;
   double _mapWidth = 0;
   double _mapHeight = 0;
+  Offset _pan = Offset.zero;
+  double _zoom = 1;
+  double _zoomStart = 1;
 
   @override
   void dispose() {
@@ -1969,6 +1972,8 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
       _category = 0;
       _search.clear();
       _selected = place;
+      _pan = Offset.zero;
+      _zoom = 1;
     });
   }
 
@@ -2084,7 +2089,7 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
           .clamp(.78, 1.25),
       width / _DemoCity.bounds.width,
       view.height / _DemoCity.bounds.height,
-    ].reduce(math.max).toDouble();
+    ].reduce(math.max).toDouble() * _zoom;
 
     final railItem = ((cardTop - 10 - top - 10) / _categories.length)
         .clamp(40.0, 46.0)
@@ -2092,8 +2097,15 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
 
     return Stack(
       children: [
-        TweenAnimationBuilder<Offset>(
-          tween: Tween<Offset>(end: _camera(free, scale, visible, view)),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onScaleStart: (_) => _zoomStart = _zoom,
+          onScaleUpdate: (d) => setState(() {
+            _pan += d.focalPointDelta;
+            _zoom = (_zoomStart * d.scale).clamp(1.0, 2.6);
+          }),
+          child: TweenAnimationBuilder<Offset>(
+          tween: Tween<Offset>(end: _camera(free, scale, visible, view) + _pan),
           duration: const Duration(milliseconds: 420),
           curve: Curves.easeOutCubic,
           child: _MapWorld(
@@ -2115,6 +2127,7 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
               child: child!,
             );
           },
+          ),
         ),
         if (visible.isEmpty)
           Positioned.fromRect(
