@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'places_map_page.dart';
 
 class PlacesPage extends StatefulWidget {
   const PlacesPage({super.key, required this.onHome});
@@ -119,16 +120,18 @@ class _PlacesPageState extends State<PlacesPage> {
     return false;
   }
 
-  /// Detail → map. Returns to the map underneath when there is one, so the
-  /// back history never grows in circles.
+  /// Detail → map, with that place selected. Back returns to the detail.
   void _showOnMap(_Place place) {
-    final below = _layers.length > 1 ? _layers[_layers.length - 2] : null;
+    setState(() => _layers.add(_Layer.map(place: place)));
+  }
 
-    if (below != null && below.isMap) {
-      below.mapKey!.currentState?.focusOn(place);
-      _closeLayer();
-    } else {
-      setState(() => _layers.add(_Layer.map(place: place)));
+  /// Map → detail, by the place name the map page reports.
+  void _openPlaceByName(String name) {
+    for (final place in _places) {
+      if (place.name == name) {
+        _showDetail(place);
+        return;
+      }
     }
   }
 
@@ -170,16 +173,10 @@ class _PlacesPageState extends State<PlacesPage> {
   }
 
   Widget _buildMap(_Layer layer) {
-    return _PlacesMapPage(
-      key: layer.mapKey,
-      initialPlace: layer.place,
-      saved: _saved,
+    return PlacesMapPage(
+      initialPlaceName: layer.place?.name,
       onBack: _closeLayer,
-      onFavourite: _toggleFavourite,
-      onOpenPlace: _showDetail,
-      onDirections: () => _showNotice(
-        'مسیریابی در قدم بعدی وصل می‌شود',
-      ),
+      onOpenPlace: _openPlaceByName,
     );
   }
 
@@ -1903,15 +1900,13 @@ class _PlaceDetailData {
 }
 /// One subpage stacked above the list: a place detail or the demo map.
 class _Layer {
-  _Layer.detail(_Place this.place) : mapKey = null;
+  _Layer.detail(_Place this.place) : isMap = false;
 
-  _Layer.map({this.place}) : mapKey = GlobalKey<_PlacesMapPageState>();
+  _Layer.map({this.place}) : isMap = true;
 
   final _Place? place;
-  final GlobalKey<_PlacesMapPageState>? mapKey;
+  final bool isMap;
   final Key key = UniqueKey();
-
-  bool get isMap => mapKey != null;
 }
 
 class _PlacesMapPage extends StatefulWidget {
