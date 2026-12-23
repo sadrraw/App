@@ -366,7 +366,9 @@ class _SheetContentState extends State<_SheetContent> {
                 Ui.sm,
                 Ui.xs,
               ),
-              child: Stack(
+              child: SizedBox(
+                width: double.infinity,
+                child: Stack(
                 alignment: Alignment.center,
                 children: [
                   Column(
@@ -399,6 +401,7 @@ class _SheetContentState extends State<_SheetContent> {
                     ),
                   ),
                 ],
+                ),
               ),
             ),
           ),
