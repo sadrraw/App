@@ -404,16 +404,16 @@ class _PlacesMapPageState extends State<PlacesMapPage>
                 ),
                 Positioned(
                   top: top,
-                  left: 14,
+                  right: 14,
                   child: _roundButton(
-                    icon: Icons.arrow_back_rounded,
+                    icon: Icons.arrow_forward_rounded,
                     onPressed: widget.onBack,
                   ),
                 ),
                 Positioned(
                   top: top,
-                  right: 14,
-                  left: 68,
+                  right: 68,
+                  left: 14,
                   child: _searchBox(),
                 ),
                 Positioned(
