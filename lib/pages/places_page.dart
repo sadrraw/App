@@ -1046,6 +1046,7 @@ class _DetailPhotoHeader extends StatelessWidget {
                   ),
                 ],
             ),
+              ),
           ],
         ),
       ),
