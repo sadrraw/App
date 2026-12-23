@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import 'places_map_page.dart';
 
 class PlacesPage extends StatefulWidget {
   const PlacesPage({super.key, required this.onHome});
@@ -120,18 +119,16 @@ class _PlacesPageState extends State<PlacesPage> {
     return false;
   }
 
-  /// Detail → map, with that place selected. Back returns to the detail.
+  /// Detail → map. Returns to the map underneath when there is one, so the
+  /// back history never grows in circles.
   void _showOnMap(_Place place) {
-    setState(() => _layers.add(_Layer.map(place: place)));
-  }
+    final below = _layers.length > 1 ? _layers[_layers.length - 2] : null;
 
-  /// Map → detail, by the place name the map page reports.
-  void _openPlaceByName(String name) {
-    for (final place in _places) {
-      if (place.name == name) {
-        _showDetail(place);
-        return;
-      }
+    if (below != null && below.isMap) {
+      below.mapKey!.currentState?.focusOn(place);
+      _closeLayer();
+    } else {
+      setState(() => _layers.add(_Layer.map(place: place)));
     }
   }
 
@@ -173,10 +170,16 @@ class _PlacesPageState extends State<PlacesPage> {
   }
 
   Widget _buildMap(_Layer layer) {
-    return PlacesMapPage(
-      initialPlaceName: layer.place?.name,
+    return _PlacesMapPage(
+      key: layer.mapKey,
+      initialPlace: layer.place,
+      saved: _saved,
       onBack: _closeLayer,
-      onOpenPlace: _openPlaceByName,
+      onFavourite: _toggleFavourite,
+      onOpenPlace: _showDetail,
+      onDirections: () => _showNotice(
+        'مسیریابی در قدم بعدی وصل می‌شود',
+      ),
     );
   }
 
@@ -1900,13 +1903,15 @@ class _PlaceDetailData {
 }
 /// One subpage stacked above the list: a place detail or the demo map.
 class _Layer {
-  _Layer.detail(_Place this.place) : isMap = false;
+  _Layer.detail(_Place this.place) : mapKey = null;
 
-  _Layer.map({this.place}) : isMap = true;
+  _Layer.map({this.place}) : mapKey = GlobalKey<_PlacesMapPageState>();
 
   final _Place? place;
-  final bool isMap;
+  final GlobalKey<_PlacesMapPageState>? mapKey;
   final Key key = UniqueKey();
+
+  bool get isMap => mapKey != null;
 }
 
 class _PlacesMapPage extends StatefulWidget {
@@ -1955,6 +1960,7 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
   Offset _pan = Offset.zero;
   double _zoom = 1;
   double _zoomStart = 1;
+  bool _gesturing = false;
 
   @override
   void dispose() {
@@ -2086,28 +2092,43 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
       view.height / _DemoCity.bounds.height,
     ].reduce(math.max).toDouble() * _zoom;
 
-    final railItem = ((cardTop - 10 - top - 10) / _categories.length)
+    final railItem = ((cardTop - 10 - top - 68) / _categories.length)
         .clamp(40.0, 46.0)
         .toDouble();
 
+    final baseCamera = _camera(free, scale, visible, view);
+    final world = _DemoCity.bounds.size * scale;
+    final camera = Offset(
+      (baseCamera.dx + _pan.dx)
+          .clamp(math.min(0, view.width - world.width), 0),
+      (baseCamera.dy + _pan.dy)
+          .clamp(math.min(0, view.height - world.height), 0),
+    );
+    _pan = camera - baseCamera;
+
     return Stack(
+      alignment: Alignment.topLeft,
       children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onScaleStart: (_) => _zoomStart = _zoom,
-          onScaleUpdate: (d) => setState(() {
-            _zoom = (_zoomStart * d.scale).clamp(1.0, 2.6);
-            final world = _DemoCity.bounds.size * scale;
-            _pan = Offset(
-              (_pan.dx + d.focalPointDelta.dx)
-                  .clamp(-world.width / 2, world.width / 2),
-              (_pan.dy + d.focalPointDelta.dy)
-                  .clamp(-world.height / 2, world.height / 2),
-            );
-          }),
-          child: TweenAnimationBuilder<Offset>(
-          tween: Tween<Offset>(end: _camera(free, scale, visible, view) + _pan),
-          duration: const Duration(milliseconds: 420),
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onScaleStart: (_) => setState(() {
+              _zoomStart = _zoom;
+              _gesturing = true;
+            }),
+            onScaleUpdate: (d) => setState(() {
+              _zoom = (_zoomStart * d.scale).clamp(1.0, 2.6);
+              _pan += d.focalPointDelta;
+            }),
+            onScaleEnd: (_) => setState(() => _gesturing = false),
+            child: const SizedBox.expand(),
+          ),
+        ),
+        TweenAnimationBuilder<Offset>(
+          tween: Tween<Offset>(end: camera),
+          duration: _gesturing
+              ? Duration.zero
+              : const Duration(milliseconds: 420),
           curve: Curves.easeOutCubic,
           child: _MapWorld(
             scale: scale,
@@ -2120,15 +2141,15 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
             },
           ),
           builder: (context, camera, child) {
-            return Positioned(
-              left: camera.dx,
-              top: camera.dy,
-              width: _DemoCity.bounds.width * scale,
-              height: _DemoCity.bounds.height * scale,
-              child: child!,
+            return Transform.translate(
+              offset: camera,
+              child: SizedBox(
+                width: _DemoCity.bounds.width * scale,
+                height: _DemoCity.bounds.height * scale,
+                child: child,
+              ),
             );
           },
-          ),
         ),
         if (visible.isEmpty)
           Positioned.fromRect(
@@ -2145,9 +2166,9 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
           ),
         Positioned(
           left: _edge,
-          top: top,
+          top: top + 58,
           width: _railWidth,
-          height: math.max(0, cardTop - 10 - top),
+          height: math.max(0, cardTop - 10 - top - 58),
           child: Center(
             child: _MapRail(
               itemHeight: railItem,
@@ -2158,19 +2179,16 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
         ),
         Positioned(
           top: top,
+          left: _edge,
+          child: _MapBackButton(onTap: widget.onBack),
+        ),
+        Positioned(
+          top: top,
           right: _edge,
           width: math.min(300, width - _edge * 2 - _railWidth - 10),
-          child: Row(
-            children: [
-              _MapBackButton(onTap: widget.onBack),
-              Ui.across,
-              Expanded(
-                child: _MapSearch(
-                  controller: _search,
-                  onChanged: () => _applyFilter(() {}),
-                ),
-              ),
-            ],
+          child: _MapSearch(
+            controller: _search,
+            onChanged: () => _applyFilter(() {}),
           ),
         ),
         if (showCard)
@@ -2492,7 +2510,7 @@ class _MapBackButton extends StatelessWidget {
       ),
       child: _PhotoActionButton(
         semanticLabel: 'بازگشت',
-        icon: Icons.arrow_forward_rounded,
+        icon: Icons.arrow_back_rounded,
         onTap: onTap,
       ),
     );
