@@ -2101,8 +2101,14 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
           behavior: HitTestBehavior.opaque,
           onScaleStart: (_) => _zoomStart = _zoom,
           onScaleUpdate: (d) => setState(() {
-            _pan += d.focalPointDelta;
             _zoom = (_zoomStart * d.scale).clamp(1.0, 2.6);
+            final world = _DemoCity.bounds.size * scale;
+            _pan = Offset(
+              (_pan.dx + d.focalPointDelta.dx)
+                  .clamp(-world.width / 2, world.width / 2),
+              (_pan.dy + d.focalPointDelta.dy)
+                  .clamp(-world.height / 2, world.height / 2),
+            );
           }),
           child: TweenAnimationBuilder<Offset>(
           tween: Tween<Offset>(end: _camera(free, scale, visible, view) + _pan),
