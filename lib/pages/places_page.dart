@@ -878,13 +878,12 @@ class _PlaceDetailPage extends StatelessWidget {
         color: Ui.white,
         child: SafeArea(
           bottom: false,
-          child: Column(
+          child: Stack(
             children: [
-              Expanded(
-                child: ListView(
+              ListView(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.only(bottom: 24),
+                  padding: const EdgeInsets.only(bottom: 112),
                   children: [
                     _DetailPhotoHeader(
                       place: place,
@@ -949,10 +948,11 @@ class _PlaceDetailPage extends StatelessWidget {
                       ),
                     ),
                   ],
-                ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 96),
+              Positioned(
+                right: 12,
+                left: 12,
+                bottom: 12,
                 child: _StickyDetailActions(
                   onMap: onMap,
                   onDirections: onDirections,
@@ -1047,23 +1047,6 @@ class _DetailPhotoHeader extends StatelessWidget {
                 ],
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 14,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                textDirection: TextDirection.ltr,
-                children: [
-                  _GalleryDot(active: false),
-                  const SizedBox(width: 6),
-                  _GalleryDot(active: true),
-                  const SizedBox(width: 6),
-                  _GalleryDot(active: false),
-                  const SizedBox(width: 6),
-                  _GalleryDot(active: false),
-                ],
-              ),
             ),
           ],
         ),
@@ -1109,26 +1092,6 @@ class _PhotoActionButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _GalleryDot extends StatelessWidget {
-  const _GalleryDot({required this.active});
-
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      width: active ? 22 : 8,
-      height: 8,
-      decoration: BoxDecoration(
-        color: active ? Ui.white : Ui.soft,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: active ? Ui.shadow : null,
       ),
     );
   }
