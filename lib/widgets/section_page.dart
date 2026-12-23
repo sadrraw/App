@@ -87,6 +87,7 @@ class SectionPage extends StatelessWidget {
                         ? Icons.arrow_forward_rounded
                         : Icons.home_outlined,
                     color: Ui.primary,
+                    textDirection: TextDirection.ltr,
                   ),
                 ),
                 Expanded(
@@ -187,6 +188,7 @@ class Pill extends StatelessWidget {
                     Icons.west_rounded,
                     size: 17,
                     color: Ui.white,
+                    textDirection: TextDirection.ltr,
                   ),
                 if (arrow) Ui.across,
                 Flexible(

@@ -1151,6 +1151,9 @@ class _PhotoActionButton extends StatelessWidget {
               icon,
               size: 24,
               color: iconColor,
+              // Directional icons must not mirror in RTL: the back arrow
+              // has to keep pointing right.
+              textDirection: TextDirection.ltr,
             ),
           ),
         ),
@@ -2186,18 +2189,15 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
         Positioned(
           top: top,
           right: _edge,
-          width: math.min(300, width - _edge * 2 - _railWidth - 10),
-          child: Row(
-            children: [
-              _MapBackButton(onTap: widget.onBack),
-              Ui.across,
-              Expanded(
-                child: _MapSearch(
-                  controller: _search,
-                  onChanged: () => _applyFilter(() {}),
-                ),
-              ),
-            ],
+          child: _MapBackButton(onTap: widget.onBack),
+        ),
+        Positioned(
+          top: top,
+          left: 68,
+          right: 68,
+          child: _MapSearch(
+            controller: _search,
+            onChanged: () => _applyFilter(() {}),
           ),
         ),
         if (showCard)

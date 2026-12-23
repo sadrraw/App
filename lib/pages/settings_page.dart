@@ -36,7 +36,8 @@ class SettingsPage extends StatelessWidget {
                   leading: Icon(row.$1, color: Ui.primary),
                   title: Text(row.$2, style: row == _rows.last
                       ? Ui.title.copyWith(color: Ui.primary) : Ui.title),
-                  trailing: const Icon(Icons.chevron_left, color: Ui.muted),
+                  trailing: const Icon(Icons.chevron_left,
+                      color: Ui.muted, textDirection: TextDirection.ltr),
                   onTap: () => notice(context, 'به‌زودی'),
                 ),
             ]),

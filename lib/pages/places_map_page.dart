@@ -413,7 +413,7 @@ class _PlacesMapPageState extends State<PlacesMapPage>
                 Positioned(
                   top: top,
                   right: 68,
-                  left: 14,
+                  left: 68,
                   child: _searchBox(),
                 ),
                 Positioned(
@@ -457,7 +457,7 @@ class _PlacesMapPageState extends State<PlacesMapPage>
       child: IconButton(
         tooltip: 'بازگشت',
         onPressed: onPressed,
-        icon: Icon(icon, color: Ui.ink),
+        icon: Icon(icon, color: Ui.ink, textDirection: TextDirection.ltr),
       ),
     );
   }

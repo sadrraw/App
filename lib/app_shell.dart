@@ -502,6 +502,7 @@ class _FeatureRow extends StatelessWidget {
               const Icon(
                 Icons.chevron_left_rounded,
                 color: Ui.muted,
+                textDirection: TextDirection.ltr,
               ),
             ],
           ),
