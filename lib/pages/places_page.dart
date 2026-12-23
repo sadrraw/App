@@ -263,8 +263,9 @@ class _PlacesHeader extends StatelessWidget {
                 'کجا برم',
                 textAlign: TextAlign.right,
                 style: Ui.hero.copyWith(
-                  color: Ui.center,
+                  color: Ui.ink,
                   fontSize: 28,
+                  fontWeight: FontWeight.w900,
                   height: 1.35,
                 ),
               ),
@@ -348,7 +349,7 @@ class _CategoryChip extends StatelessWidget {
                   Icon(
                     icon,
                     size: 24,
-                    color: selected ? Ui.white : Ui.primary,
+                    color: selected ? Ui.white : Ui.ruby,
                   ),
                   const SizedBox(height: 5),
                   Text(
