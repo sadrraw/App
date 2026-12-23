@@ -878,81 +878,81 @@ class _PlaceDetailPage extends StatelessWidget {
         color: Ui.white,
         child: SafeArea(
           bottom: false,
-          child: Stack(
+          child: Column(
             children: [
-              ListView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.only(bottom: 210),
-                children: [
-                  _DetailPhotoHeader(
-                    place: place,
-                    saved: saved,
-                    onBack: onBack,
-                    onFavourite: onFavourite,
-                    onShare: onShare,
-                  ),
-                  const SizedBox(height: 18),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    child: _DetailIdentity(
+              Expanded(
+                child: ListView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.only(bottom: 24),
+                  children: [
+                    _DetailPhotoHeader(
                       place: place,
+                      saved: saved,
+                      onBack: onBack,
+                      onFavourite: onFavourite,
+                      onShare: onShare,
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    child: _AmenityWrap(
-                      amenities: detail.amenities,
+                    const SizedBox(height: 18),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: _DetailIdentity(
+                        place: place,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    child: _DetailSection(
-                      title: 'درباره این مکان',
-                      child: Text(
-                        detail.description,
-                        textAlign: TextAlign.right,
-                        style: Ui.body.copyWith(
-                          fontSize: 13.5,
-                          height: 1.9,
-                          color: Ui.ink,
+                    const SizedBox(height: 14),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: _AmenityWrap(
+                        amenities: detail.amenities,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: _DetailSection(
+                        title: 'درباره این مکان',
+                        child: Text(
+                          detail.description,
+                          textAlign: TextAlign.right,
+                          style: Ui.body.copyWith(
+                            fontSize: 13.5,
+                            height: 1.9,
+                            color: Ui.ink,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 18),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    child: _InfoCard(detail: detail),
-                  ),
-                  const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    child: _DetailSection(
-                      title: 'نظر کاربران',
-                      child: Column(
-                        children: [
-                          for (int index = 0;
-                              index < detail.reviews.length;
-                              index++) ...[
-                            if (index != 0)
-                              const SizedBox(height: 10),
-                            _ReviewCard(
-                              review: detail.reviews[index],
-                            ),
+                    const SizedBox(height: 18),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: _InfoCard(detail: detail),
+                    ),
+                    const SizedBox(height: 24),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: _DetailSection(
+                        title: 'نظر کاربران',
+                        child: Column(
+                          children: [
+                            for (int index = 0;
+                                index < detail.reviews.length;
+                                index++) ...[
+                              if (index != 0)
+                                const SizedBox(height: 10),
+                              _ReviewCard(
+                                review: detail.reviews[index],
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              Positioned(
-                right: 12,
-                left: 12,
-                bottom: 92,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 96),
                 child: _StickyDetailActions(
                   onMap: onMap,
                   onDirections: onDirections,
