@@ -2098,11 +2098,15 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
 
     final baseCamera = _camera(free, scale, visible, view);
     final world = _DemoCity.bounds.size * scale;
+    double fitAxis(double value, double viewSize, double worldSize) {
+      final slack = viewSize - worldSize;
+      // Zoomed far out the whole city is smaller than the screen: centre it.
+      return slack >= 0 ? slack / 2 : value.clamp(slack, 0);
+    }
+
     final camera = Offset(
-      (baseCamera.dx + _pan.dx)
-          .clamp(math.min(0, view.width - world.width), 0),
-      (baseCamera.dy + _pan.dy)
-          .clamp(math.min(0, view.height - world.height), 0),
+      fitAxis(baseCamera.dx + _pan.dx, view.width, world.width),
+      fitAxis(baseCamera.dy + _pan.dy, view.height, world.height),
     );
     _pan = camera - baseCamera;
 
@@ -2117,7 +2121,9 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
               _gesturing = true;
             }),
             onScaleUpdate: (d) => setState(() {
-              _zoom = (_zoomStart * d.scale).clamp(1.0, 2.6);
+              final nextZoom = (_zoomStart * d.scale).clamp(0.5, 4.2);
+              if (_zoom > 0) _pan *= nextZoom / _zoom;
+              _zoom = nextZoom;
               _pan += d.focalPointDelta;
             }),
             onScaleEnd: (_) => setState(() => _gesturing = false),
