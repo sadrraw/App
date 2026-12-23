@@ -5,13 +5,13 @@ abstract final class Ui {
   static const light = Color(0xFFFDEAF0);
   static const soft = Color(0xFFF4CDD8);
   static const pink = Color(0xFFFFE7EF);
-  static const primary = Color(0xFFBE4F72);
-  static const center = Color(0xFFB84A68);
-  static const ink = Color(0xFF33252B);
+  static const primary = Color(0xFFD94876);
+  static const center = Color(0xFFCD456E);
+  static const ink = Color(0xFF48263D);
   static const white = Color(0xFFFFFFFF);
-  static const muted = Color(0xFF8A747E);
-  static const ruby = Color(0xFFDE7A9B);
-  static const wine = Color(0xFF9E5A70);
+  static const muted = Color(0xFF997C89);
+  static const ruby = Color(0xFFE66B91);
+  static const wine = Color(0xFFB93760);
   static const rose = Color(0xFFF0A3B8);
   static const blush = Color(0xFFF7C3D0);
   static const pearl = Color(0xFFFFF4F1);
@@ -35,12 +35,12 @@ abstract final class Ui {
   static const navRadius = BorderRadius.all(Radius.circular(27));
   static const circle = 56.0, lift = 12.0;
   static const shadow = [
-    BoxShadow(color: Color(0x18B76B84), blurRadius: 18, offset: Offset(0, 7)),
-    BoxShadow(color: Color(0x0ABE4F72), blurRadius: 3, offset: Offset(0, 2)),
+    BoxShadow(color: Color(0x18D94876), blurRadius: 18, offset: Offset(0, 7)),
+    BoxShadow(color: Color(0x0AD94876), blurRadius: 3, offset: Offset(0, 2)),
   ];
   static const raised = [
-    BoxShadow(color: Color(0x22A85D78), blurRadius: 20, offset: Offset(0, 7)),
-    BoxShadow(color: Color(0x14BE4F72), blurRadius: 8, offset: Offset(0, -2)),
+    BoxShadow(color: Color(0x22CD456E), blurRadius: 20, offset: Offset(0, 7)),
+    BoxShadow(color: Color(0x14D94876), blurRadius: 8, offset: Offset(0, -2)),
   ];
   static const glow = [
     BoxShadow(color: shade, blurRadius: 12, offset: Offset(0, 5)),
