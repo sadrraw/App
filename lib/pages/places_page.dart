@@ -2092,7 +2092,7 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
       view.height / _DemoCity.bounds.height,
     ].reduce(math.max).toDouble() * _zoom;
 
-    final railItem = ((cardTop - 10 - top - 68) / _categories.length)
+    final railItem = ((cardTop - 10 - top - 10) / _categories.length)
         .clamp(40.0, 46.0)
         .toDouble();
 
@@ -2172,9 +2172,9 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
           ),
         Positioned(
           left: _edge,
-          top: top + 58,
+          top: top,
           width: _railWidth,
-          height: math.max(0, cardTop - 10 - top - 58),
+          height: math.max(0, cardTop - 10 - top),
           child: Center(
             child: _MapRail(
               itemHeight: railItem,
@@ -2185,16 +2185,19 @@ class _PlacesMapPageState extends State<_PlacesMapPage> {
         ),
         Positioned(
           top: top,
-          left: _edge,
-          child: _MapBackButton(onTap: widget.onBack),
-        ),
-        Positioned(
-          top: top,
           right: _edge,
           width: math.min(300, width - _edge * 2 - _railWidth - 10),
-          child: _MapSearch(
-            controller: _search,
-            onChanged: () => _applyFilter(() {}),
+          child: Row(
+            children: [
+              _MapBackButton(onTap: widget.onBack),
+              Ui.across,
+              Expanded(
+                child: _MapSearch(
+                  controller: _search,
+                  onChanged: () => _applyFilter(() {}),
+                ),
+              ),
+            ],
           ),
         ),
         if (showCard)
@@ -2516,7 +2519,7 @@ class _MapBackButton extends StatelessWidget {
       ),
       child: _PhotoActionButton(
         semanticLabel: 'بازگشت',
-        icon: Icons.arrow_back_rounded,
+        icon: Icons.arrow_forward_rounded,
         onTap: onTap,
       ),
     );
