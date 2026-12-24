@@ -102,8 +102,7 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
     }
     setState(() {
       _codeController.text = text;
-      _codeController.selection =
-          TextSelection.collapsed(offset: text.length);
+      _codeController.selection = TextSelection.collapsed(offset: text.length);
     });
   }
 
@@ -438,6 +437,12 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
     });
 
     _messageFocus.requestFocus();
+  }
+
+  void _toggleLike(_ChatMessage message) {
+    setState(() {
+      message.reaction = message.reaction == '❤️' ? null : '❤️';
+    });
   }
 
   void _startEditing(_ChatMessage message) {
@@ -1000,9 +1005,8 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
               final availableHeight = constraints.maxHeight;
               final compact = availableHeight < 260;
 
-              final panelHeight = (availableHeight - 160)
-                  .clamp(0.0, 330.0)
-                  .toDouble();
+              final panelHeight =
+                  (availableHeight - 160).clamp(0.0, 330.0).toDouble();
 
               if (availableHeight < 145) {
                 return _buildMessageArea();
@@ -1321,6 +1325,8 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
           key: ValueKey<int>(message.id),
           message: message,
           onLongPress: () => _showMessageMenu(message),
+          onDoubleTap: () => _toggleLike(message),
+          onSwipeReply: () => _startReply(message),
         );
       },
     );
@@ -1421,118 +1427,118 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
         clipBehavior: Clip.none,
         children: [
           Container(
-        decoration: BoxDecoration(
-          color: Ui.white,
-          borderRadius: BorderRadius.circular(29),
-          border: Border.all(
-            color: Ui.soft,
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Ui.primary.withAlpha(18),
-              blurRadius: 22,
-              offset: const Offset(0, 6),
-            ),
-            BoxShadow(
-              color: Ui.primary.withAlpha(8),
-              blurRadius: 8,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.bottomCenter,
-              child: hasPreview
-                  ? _buildComposerPreview()
-                  : const SizedBox(width: double.infinity),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  _buildSendButton(),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      child: TextField(
-                        controller: _messageController,
-                        focusNode: _messageFocus,
-                        minLines: 1,
-                        maxLines: 4,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                        textDirection: TextDirection.rtl,
-                        textAlign: TextAlign.start,
-                        textAlignVertical: TextAlignVertical.center,
-                        cursorColor: Ui.primary,
-                        style: Ui.body.copyWith(
-                          height: 1.6,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'پیامت را بنویس…',
-                          hintStyle: Ui.body.copyWith(
-                            color: Ui.muted,
-                            fontWeight: FontWeight.w400,
-                          ),
-                          isDense: true,
-                          filled: false,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 2,
-                            vertical: 11,
-                          ),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          disabledBorder: InputBorder.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    key: const ValueKey('voice-record-button'),
-                    onLongPressStart: (_) => _startRecording(),
-                    onLongPressMoveUpdate: (details) {
-                      final cancel = details.offsetFromOrigin.dx < -60;
-                      if (cancel != _recordCancel) {
-                        setState(() => _recordCancel = cancel);
-                      }
-                    },
-                    onLongPressEnd: (_) => _finishRecording(),
-                    onLongPressCancel: _finishRecording,
-                    onLongPressUp: _finishRecording,
-                    onTap: () =>
-                        _showSnack('برای ضبط صدا، دکمه را نگه دار'),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      child: Icon(
-                        _recording
-                            ? Icons.mic_rounded
-                            : Icons.mic_none_rounded,
-                        color: _recording ? Colors.red : Ui.ruby,
-                        size: _recording ? 30 : 24,
-                      ),
-                    ),
-                  ),
-                  _ComposerIconButton(
-                    icon: Icons.image_outlined,
-                    tooltip: 'ارسال عکس',
-                    onTap: _sendPhoto,
-                  ),
-                ],
+            decoration: BoxDecoration(
+              color: Ui.white,
+              borderRadius: BorderRadius.circular(29),
+              border: Border.all(
+                color: Ui.soft,
+                width: 1,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Ui.primary.withAlpha(18),
+                  blurRadius: 22,
+                  offset: const Offset(0, 6),
+                ),
+                BoxShadow(
+                  color: Ui.primary.withAlpha(8),
+                  blurRadius: 8,
+                  offset: const Offset(0, -2),
+                ),
+              ],
             ),
-          ],
-        ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.bottomCenter,
+                  child: hasPreview
+                      ? _buildComposerPreview()
+                      : const SizedBox(width: double.infinity),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      _buildSendButton(),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          child: TextField(
+                            controller: _messageController,
+                            focusNode: _messageFocus,
+                            minLines: 1,
+                            maxLines: 4,
+                            keyboardType: TextInputType.multiline,
+                            textInputAction: TextInputAction.newline,
+                            textDirection: TextDirection.rtl,
+                            textAlign: TextAlign.start,
+                            textAlignVertical: TextAlignVertical.center,
+                            cursorColor: Ui.primary,
+                            style: Ui.body.copyWith(
+                              height: 1.6,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'پیامت را بنویس…',
+                              hintStyle: Ui.body.copyWith(
+                                color: Ui.muted,
+                                fontWeight: FontWeight.w400,
+                              ),
+                              isDense: true,
+                              filled: false,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                                vertical: 11,
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              disabledBorder: InputBorder.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                      GestureDetector(
+                        key: const ValueKey('voice-record-button'),
+                        onLongPressStart: (_) => _startRecording(),
+                        onLongPressMoveUpdate: (details) {
+                          final cancel = details.offsetFromOrigin.dx < -60;
+                          if (cancel != _recordCancel) {
+                            setState(() => _recordCancel = cancel);
+                          }
+                        },
+                        onLongPressEnd: (_) => _finishRecording(),
+                        onLongPressCancel: _finishRecording,
+                        onLongPressUp: _finishRecording,
+                        onTap: () =>
+                            _showSnack('برای ضبط صدا، دکمه را نگه دار'),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            _recording
+                                ? Icons.mic_rounded
+                                : Icons.mic_none_rounded,
+                            color: _recording ? Colors.red : Ui.ruby,
+                            size: _recording ? 30 : 24,
+                          ),
+                        ),
+                      ),
+                      _ComposerIconButton(
+                        icon: Icons.image_outlined,
+                        tooltip: 'ارسال عکس',
+                        onTap: _sendPhoto,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           if (_recording)
             Positioned(
@@ -1748,18 +1754,58 @@ class _RelationshipFeature {
 // Message bubbles
 // -----------------------------------------------------------------------------
 
-class _MessageBubble extends StatelessWidget {
+class _MessageBubble extends StatefulWidget {
   const _MessageBubble({
     super.key,
     required this.message,
     required this.onLongPress,
+    required this.onDoubleTap,
+    required this.onSwipeReply,
   });
 
   final _ChatMessage message;
   final VoidCallback onLongPress;
+  final VoidCallback onDoubleTap;
+  final VoidCallback onSwipeReply;
+
+  @override
+  State<_MessageBubble> createState() => _MessageBubbleState();
+}
+
+class _MessageBubbleState extends State<_MessageBubble>
+    with SingleTickerProviderStateMixin {
+  double _dragOffset = 0;
+  late final AnimationController _heartController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+  );
+  late final Animation<double> _heartScale = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0.3, end: 1.25), weight: 45),
+    TweenSequenceItem(tween: Tween(begin: 1.25, end: 1.0), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.0), weight: 30),
+  ]).animate(CurvedAnimation(parent: _heartController, curve: Curves.easeOut));
+  late final Animation<double> _heartOpacity = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 30),
+    TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.0), weight: 40),
+    TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 30),
+  ]).animate(_heartController);
+
+  @override
+  void dispose() {
+    _heartController.dispose();
+    super.dispose();
+  }
+
+  void _handleDoubleTap() {
+    widget.onDoubleTap();
+    if (widget.message.reaction == '❤️') {
+      _heartController.forward(from: 0);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final message = widget.message;
     final mine = message.isMine;
     final hasReaction = message.reaction != null;
 
@@ -1781,133 +1827,184 @@ class _MessageBubble extends StatelessWidget {
                 maxWidth: constraints.maxWidth * 0.82,
               ),
               child: GestureDetector(
-                onLongPress: onLongPress,
+                onLongPress: widget.onLongPress,
+                onDoubleTap: _handleDoubleTap,
+                onHorizontalDragUpdate: (details) {
+                  setState(() {
+                    _dragOffset =
+                        (_dragOffset + details.delta.dx).clamp(-72.0, 72.0);
+                  });
+                },
+                onHorizontalDragEnd: (_) {
+                  if (_dragOffset.abs() >= 56) {
+                    widget.onSwipeReply();
+                  }
+                  setState(() => _dragOffset = 0);
+                },
+                onHorizontalDragCancel: () {
+                  setState(() => _dragOffset = 0);
+                },
                 behavior: HitTestBehavior.opaque,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.only(
-                        bottom: hasReaction ? 15 : 0,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(13, 10, 13, 7),
-                        decoration: BoxDecoration(
-                          color: mine ? null : Ui.white,
-                          gradient: mine ? Ui.accent : null,
-                          borderRadius: bubbleRadius,
-                          border: mine
-                              ? null
-                              : Border.all(
-                                  color: Ui.soft.withAlpha(180),
-                                ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Ui.primary.withAlpha(mine ? 27 : 15),
-                              blurRadius: mine ? 13 : 11,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                child: Transform.translate(
+                  offset: Offset(_dragOffset, 0),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(
+                          bottom: hasReaction ? 15 : 0,
                         ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (message.quotedText != null) ...[
-                              _QuotedMessage(
-                                name: message.quotedName ?? '',
-                                text: message.quotedText!,
-                                isMine: mine,
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(13, 10, 13, 7),
+                          decoration: BoxDecoration(
+                            color: mine ? null : Ui.white,
+                            gradient: mine ? Ui.accent : null,
+                            borderRadius: bubbleRadius,
+                            border: mine
+                                ? null
+                                : Border.all(
+                                    color: Ui.soft.withAlpha(180),
+                                  ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Ui.primary.withAlpha(mine ? 27 : 15),
+                                blurRadius: mine ? 13 : 11,
+                                offset: const Offset(0, 4),
                               ),
-                              const SizedBox(height: 7),
                             ],
-                            if (message.imageAsset != null)
-                              GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => showPhotoViewer(
-                                  context,
-                                  images: [message.imageAsset!],
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (message.quotedText != null) ...[
+                                _QuotedMessage(
+                                  name: message.quotedName ?? '',
+                                  text: message.quotedText!,
+                                  isMine: mine,
                                 ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: Image.asset(
-                                    message.imageAsset!,
-                                    width: 220,
-                                    height: 160,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) =>
-                                        const SizedBox(
+                                const SizedBox(height: 7),
+                              ],
+                              if (message.imageAsset != null)
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => showPhotoViewer(
+                                    context,
+                                    images: [message.imageAsset!],
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Image.asset(
+                                      message.imageAsset!,
                                       width: 220,
                                       height: 160,
-                                      child: Icon(
-                                        Icons.image_outlined,
-                                        size: 48,
-                                        color: Ui.rose,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          const SizedBox(
+                                        width: 220,
+                                        height: 160,
+                                        child: Icon(
+                                          Icons.image_outlined,
+                                          size: 48,
+                                          color: Ui.rose,
+                                        ),
                                       ),
                                     ),
                                   ),
+                                )
+                              else if (message.voiceSeconds != null)
+                                _VoiceBubble(
+                                  seconds: message.voiceSeconds!,
+                                  mine: mine,
+                                )
+                              else
+                                Text(
+                                  message.text,
+                                  textDirection: TextDirection.rtl,
+                                  style: Ui.body.copyWith(
+                                    color: mine ? Ui.white : Ui.ink,
+                                    height: 1.65,
+                                    fontWeight: FontWeight.w400,
+                                  ),
                                 ),
-                              )
-                            else if (message.voiceSeconds != null)
-                              _VoiceBubble(
-                                seconds: message.voiceSeconds!,
-                                mine: mine,
-                              )
-                            else
-                              Text(
-                                message.text,
-                                textDirection: TextDirection.rtl,
-                                style: Ui.body.copyWith(
-                                  color: mine ? Ui.white : Ui.ink,
-                                  height: 1.65,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            const SizedBox(height: 4),
-                            _MessageTime(message: message),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (hasReaction)
-                      Positioned(
-                        bottom: 0,
-                        left: mine ? null : 9,
-                        right: mine ? 9 : null,
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minWidth: 34,
-                            minHeight: 27,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Ui.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: Ui.soft,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Ui.primary.withAlpha(22),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
+                              const SizedBox(height: 4),
+                              _MessageTime(message: message),
                             ],
                           ),
-                          child: Text(
-                            message.reaction!,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              height: 1.15,
+                        ),
+                      ),
+                      if (hasReaction)
+                        Positioned(
+                          bottom: 0,
+                          left: mine ? null : 9,
+                          right: mine ? 9 : null,
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 34,
+                              minHeight: 27,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Ui.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: Ui.soft,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Ui.primary.withAlpha(22),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              message.reaction!,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                height: 1.15,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: Center(
+                            child: AnimatedBuilder(
+                              animation: _heartController,
+                              builder: (context, child) {
+                                if (_heartController.isDismissed) {
+                                  return const SizedBox.shrink();
+                                }
+                                return Opacity(
+                                  opacity: _heartOpacity.value,
+                                  child: Transform.scale(
+                                    scale: _heartScale.value,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: const Icon(
+                                Icons.favorite_rounded,
+                                size: 54,
+                                color: Ui.primary,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.white,
+                                    blurRadius: 14,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1933,7 +2030,24 @@ class _VoiceBubbleState extends State<_VoiceBubble> {
     final color = widget.mine ? Ui.white : Ui.primary;
     final m = (widget.seconds ~/ 60).toString().padLeft(2, '0');
     final sec = (widget.seconds % 60).toString().padLeft(2, '0');
-    const bars = [8.0, 14.0, 20.0, 12.0, 22.0, 16.0, 10.0, 18.0, 24.0, 13.0, 19.0, 9.0, 15.0, 21.0, 11.0, 17.0];
+    const bars = [
+      8.0,
+      14.0,
+      20.0,
+      12.0,
+      22.0,
+      16.0,
+      10.0,
+      18.0,
+      24.0,
+      13.0,
+      19.0,
+      9.0,
+      15.0,
+      21.0,
+      11.0,
+      17.0
+    ];
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
