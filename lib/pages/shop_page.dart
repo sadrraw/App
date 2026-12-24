@@ -436,10 +436,6 @@ class _ProductCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            _OccasionBadge(
-                              text: product.occasion,
-                            ),
-                            const SizedBox(height: 5),
                             Text(
                               product.name,
                               maxLines: 2,
@@ -551,8 +547,8 @@ class _ProductImage extends StatelessWidget {
   }
 }
 
-class _OccasionBadge extends StatelessWidget {
-  const _OccasionBadge({
+class _CategoryLabel extends StatelessWidget {
+  const _CategoryLabel({
     required this.text,
   });
 
@@ -562,32 +558,67 @@ class _OccasionBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 3,
+        horizontal: 10,
+        vertical: 4,
       ),
       decoration: BoxDecoration(
         color: Ui.light,
         borderRadius: BorderRadius.circular(30),
       ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Ui.label.copyWith(
+          color: Ui.wine,
+          height: 1.5,
+        ),
+      ),
+    );
+  }
+}
+
+class _FeatureChip extends StatelessWidget {
+  const _FeatureChip({
+    required this.text,
+  });
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 11,
+        vertical: 6,
+      ),
+      decoration: BoxDecoration(
+        color: Ui.pink,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          color: Ui.soft,
+          width: 0.8,
+        ),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Icon(
+            Icons.check_rounded,
+            size: 14,
+            color: Ui.ruby,
+          ),
+          const SizedBox(width: 5),
           Flexible(
             child: Text(
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Ui.label.copyWith(
-                color: Ui.wine,
+                color: Ui.ink,
                 height: 1.5,
               ),
             ),
-          ),
-          const SizedBox(width: 4),
-          Icon(
-            Icons.auto_awesome_rounded,
-            size: 12,
-            color: Ui.ruby,
           ),
         ],
       ),
@@ -845,15 +876,15 @@ class _ProductDetailPageState extends State<_ProductDetailPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _OccasionBadge(
-                                  text: product.occasion,
-                                ),
-                                const SizedBox(height: 10),
                                 Text(
                                   product.name,
                                   style: Ui.heading.copyWith(
                                     height: 1.6,
                                   ),
+                                ),
+                                const SizedBox(height: 10),
+                                _CategoryLabel(
+                                  text: product.category,
                                 ),
                                 const SizedBox(height: 12),
                                 Container(
@@ -886,6 +917,18 @@ class _ProductDetailPageState extends State<_ProductDetailPage> {
                                   style: Ui.body.copyWith(
                                     height: 2,
                                   ),
+                                ),
+                                const SizedBox(height: 18),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: product.features
+                                      .map(
+                                        (feature) => _FeatureChip(
+                                          text: feature,
+                                        ),
+                                      )
+                                      .toList(),
                                 ),
                                 const SizedBox(height: 20),
                                 Row(
@@ -1406,7 +1449,7 @@ class _Product {
     required this.id,
     required this.name,
     required this.category,
-    required this.occasion,
+    required this.features,
     required this.price,
     required this.image,
     required this.seller,
@@ -1418,7 +1461,7 @@ class _Product {
   final String id;
   final String name;
   final String category;
-  final String occasion;
+  final List<String> features;
   final String price;
   final String image;
   final String seller;
@@ -1432,7 +1475,7 @@ const List<_Product> _products = [
     id: 'flower',
     name: 'باکس گل رز صورتی',
     category: 'گل',
-    occasion: 'ولنتاین',
+    features: ['گل تازه', 'کارت پیام', 'بسته‌بندی هدیه', 'ارسال فوری'],
     price: '۴۸۰٬۰۰۰ تومان',
     image: 'assets/images/product_flower.webp',
     seller: 'گل‌فروشی رز',
@@ -1447,7 +1490,7 @@ const List<_Product> _products = [
     id: 'teddy',
     name: 'عروسک خرسی بزرگ',
     category: 'عروسک',
-    occasion: 'تولد',
+    features: ['پولیشی نرم', 'قابل شست‌وشو', 'سایز بزرگ', 'بسته‌بندی هدیه'],
     price: '۶۵۰٬۰۰۰ تومان',
     image: 'assets/images/product_teddy.webp',
     seller: 'مغازه‌ی کادویی ماه',
@@ -1462,7 +1505,7 @@ const List<_Product> _products = [
     id: 'perfume',
     name: 'عطر زنانه‌ی ملایم',
     category: 'عطر',
-    occasion: 'سالگرد',
+    features: ['رایحه ملایم', 'ماندگاری بالا', 'مناسب استفاده روزانه', 'بسته‌بندی هدیه'],
     price: '۱٬۳۵۰٬۰۰۰ تومان',
     image: 'assets/images/product_perfume.webp',
     seller: 'عطر و ادکلن بهار',
@@ -1477,7 +1520,7 @@ const List<_Product> _products = [
     id: 'necklace',
     name: 'گردنبند قلب طلایی',
     category: 'اکسسوری',
-    occasion: 'سالگرد',
+    features: ['ضدحساسیت', 'رنگ ثابت', 'جعبه هدیه', 'کارت پیام'],
     price: '۹۸۰٬۰۰۰ تومان',
     image: 'assets/images/product_necklace.webp',
     seller: 'اکسسوری لاله',
