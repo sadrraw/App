@@ -811,11 +811,13 @@ class _ProductDetailPage extends StatefulWidget {
 
 class _ProductDetailPageState extends State<_ProductDetailPage> {
   late bool _isFavorite;
+  late List<_Review> _reviews;
 
   @override
   void initState() {
     super.initState();
     _isFavorite = widget.isFavorite;
+    _reviews = List<_Review>.of(widget.product.reviews);
   }
 
   @override
@@ -823,6 +825,7 @@ class _ProductDetailPageState extends State<_ProductDetailPage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.product.id != widget.product.id) {
       _isFavorite = widget.isFavorite;
+      _reviews = List<_Review>.of(widget.product.reviews);
     }
   }
 
@@ -832,6 +835,18 @@ class _ProductDetailPageState extends State<_ProductDetailPage> {
     });
 
     widget.onFavoriteChanged(_isFavorite);
+  }
+
+  Future<void> _openReviewForm() async {
+    final review = await showModalBottomSheet<_Review>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _ReviewFormSheet(),
+    );
+    if (review == null || !mounted) return;
+    setState(() => _reviews = [review, ..._reviews]);
+    _showMessage('نظرت ثبت شد');
   }
 
   void _showMessage(String message) {
@@ -998,14 +1013,28 @@ class _ProductDetailPageState extends State<_ProductDetailPage> {
                                 const SizedBox(height: 14),
                                 Text(
                                   'نظر خریداران',
-                                  style: Ui.title.copyWith(height: 1.6),
+                                  textAlign: TextAlign.right,
+                                  style: Ui.heading.copyWith(
+                                    color: Ui.ink,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                                 const SizedBox(height: 10),
                                 // Demo reviews until real reviews connect.
-                                for (final review in product.reviews) ...[
-                                  _ReviewTile(review: review),
-                                  const SizedBox(height: 12),
+                                for (int index = 0;
+                                    index < _reviews.length;
+                                    index++) ...[
+                                  if (index != 0)
+                                    const SizedBox(height: 10),
+                                  _ReviewTile(
+                                    review: _reviews[index],
+                                  ),
                                 ],
+                                const SizedBox(height: 14),
+                                _WriteReviewButton(
+                                  onTap: _openReviewForm,
+                                ),
                               ],
                             ),
                           ),
@@ -1388,54 +1417,246 @@ class _ReviewTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵'];
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Ui.pink,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Ui.soft, width: 0.8),
-      ),
+      decoration: Ui.panel(mini: true),
+      padding: const EdgeInsets.all(13),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: Ui.light,
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
+                  gradient: Ui.tile,
                 ),
-                child: Icon(Icons.person_outline_rounded,
-                    size: 18, color: Ui.ruby),
+                child: const Icon(
+                  Icons.person_outline_rounded,
+                  size: 21,
+                  color: Ui.ruby,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 9),
               Expanded(
                 child: Text(
                   review.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ui.label.copyWith(height: 1.6),
+                  textAlign: TextAlign.right,
+                  style: Ui.title.copyWith(
+                    fontSize: 13.5,
+                  ),
                 ),
               ),
-              for (var i = 0; i < 5; i++)
-                Icon(
-                  i < review.stars
-                      ? Icons.star_rounded
-                      : Icons.star_border_rounded,
-                  size: 14,
-                  color: Ui.primary,
-                ),
+              const SizedBox(width: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                textDirection: TextDirection.ltr,
+                children: [
+                  const Icon(
+                    Icons.star_rounded,
+                    size: 17,
+                    color: Ui.ruby,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    persianDigits[review.stars.clamp(0, 5)],
+                    style: Ui.label.copyWith(
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            review.text,
-            style: Ui.note.copyWith(color: Ui.ink, height: 1.8),
-          ),
+          if (review.text.isNotEmpty) ...[
+            const SizedBox(height: 9),
+            Text(
+              review.text,
+              textAlign: TextAlign.right,
+              style: Ui.body.copyWith(
+                fontSize: 12.5,
+                height: 1.75,
+              ),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+
+class _WriteReviewButton extends StatelessWidget {
+  const _WriteReviewButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(16);
+    return Container(
+      width: double.infinity,
+      height: 48,
+      decoration: BoxDecoration(
+        color: Ui.light,
+        borderRadius: radius,
+        border: Border.all(color: Ui.soft),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          splashColor: Ui.soft.withAlpha(90),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.rate_review_outlined, size: 20, color: Ui.primary),
+                const SizedBox(width: 8),
+                Text('ثبت نظر', style: Ui.action),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewFormSheet extends StatefulWidget {
+  const _ReviewFormSheet();
+
+  @override
+  State<_ReviewFormSheet> createState() => _ReviewFormSheetState();
+}
+
+class _ReviewFormSheetState extends State<_ReviewFormSheet> {
+  int _stars = 5;
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.of(context).pop(
+      _Review(name: 'شما', stars: _stars, text: _controller.text.trim()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Ui.background,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Ui.soft,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'ثبت نظر',
+                textAlign: TextAlign.right,
+                style: Ui.heading.copyWith(
+                  color: Ui.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                textDirection: TextDirection.ltr,
+                children: [
+                  for (int i = 1; i <= 5; i++)
+                    IconButton(
+                      onPressed: () => setState(() => _stars = i),
+                      icon: Icon(
+                        i <= _stars
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        size: 34,
+                        color: Ui.ruby,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _controller,
+                maxLines: 3,
+                textAlign: TextAlign.right,
+                style: Ui.body.copyWith(fontSize: 13.5, height: 1.8),
+                decoration: InputDecoration(
+                  hintText: 'نظرت را بنویس… (اختیاری)',
+                  hintStyle: Ui.note,
+                  filled: true,
+                  fillColor: Ui.white,
+                  contentPadding: const EdgeInsets.all(14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: Ui.stroke),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: Ui.stroke),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: Ui.primary),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                height: 52,
+                decoration: BoxDecoration(
+                  gradient: Ui.accent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    onTap: _submit,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Center(
+                      child: Text('ثبت نظر', style: Ui.button),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

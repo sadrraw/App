@@ -912,7 +912,7 @@ class _EmptyPlaces extends StatelessWidget {
   }
 }
 
-class _PlaceDetailPage extends StatelessWidget {
+class _PlaceDetailPage extends StatefulWidget {
   const _PlaceDetailPage({
     required this.place,
     required this.saved,
@@ -932,7 +932,66 @@ class _PlaceDetailPage extends StatelessWidget {
   final VoidCallback onDirections;
 
   @override
+  State<_PlaceDetailPage> createState() => _PlaceDetailPageState();
+}
+
+class _PlaceDetailPageState extends State<_PlaceDetailPage> {
+  late List<_Review> _reviews;
+
+  @override
+  void initState() {
+    super.initState();
+    _reviews = List<_Review>.of(
+      _PlaceDetailData.forPlace(widget.place).reviews,
+    );
+  }
+
+  @override
+  void didUpdateWidget(_PlaceDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.place.name != widget.place.name) {
+      _reviews = List<_Review>.of(
+        _PlaceDetailData.forPlace(widget.place).reviews,
+      );
+    }
+  }
+
+  Future<void> _openReviewForm() async {
+    final review = await showModalBottomSheet<_Review>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _PlaceReviewFormSheet(),
+    );
+    if (review == null || !mounted) return;
+    setState(() => _reviews = [review, ..._reviews]);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'نظرت ثبت شد',
+          textDirection: TextDirection.rtl,
+          textAlign: TextAlign.center,
+          style: Ui.body.copyWith(color: Ui.white),
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Ui.ink,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final place = widget.place;
+    final saved = widget.saved;
+    final onBack = widget.onBack;
+    final onFavourite = widget.onFavourite;
+    final onShare = widget.onShare;
+    final onMap = widget.onMap;
+    final onDirections = widget.onDirections;
     final detail = _PlaceDetailData.forPlace(place);
 
     return Directionality(
@@ -998,14 +1057,16 @@ class _PlaceDetailPage extends StatelessWidget {
                         child: Column(
                           children: [
                             for (int index = 0;
-                                index < detail.reviews.length;
+                                index < _reviews.length;
                                 index++) ...[
                               if (index != 0)
                                 const SizedBox(height: 10),
                               _ReviewCard(
-                                review: detail.reviews[index],
+                                review: _reviews[index],
                               ),
                             ],
+                            const SizedBox(height: 14),
+                            _WriteReviewButton(onTap: _openReviewForm),
                           ],
                         ),
                       ),
@@ -1593,16 +1654,195 @@ class _ReviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 9),
-          Text(
-            review.text,
-            textAlign: TextAlign.right,
-            style: Ui.body.copyWith(
-              fontSize: 12.5,
-              height: 1.75,
+          if (review.text.isNotEmpty) ...[
+            const SizedBox(height: 9),
+            Text(
+              review.text,
+              textAlign: TextAlign.right,
+              style: Ui.body.copyWith(
+                fontSize: 12.5,
+                height: 1.75,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+
+class _WriteReviewButton extends StatelessWidget {
+  const _WriteReviewButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(16);
+    return Container(
+      width: double.infinity,
+      height: 48,
+      decoration: BoxDecoration(
+        color: Ui.light,
+        borderRadius: radius,
+        border: Border.all(color: Ui.soft),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          splashColor: Ui.soft.withAlpha(90),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.rate_review_outlined, size: 20, color: Ui.primary),
+                const SizedBox(width: 8),
+                Text('ثبت نظر', style: Ui.action),
+              ],
             ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaceReviewFormSheet extends StatefulWidget {
+  const _PlaceReviewFormSheet();
+
+  @override
+  State<_PlaceReviewFormSheet> createState() => _PlaceReviewFormSheetState();
+}
+
+class _PlaceReviewFormSheetState extends State<_PlaceReviewFormSheet> {
+  int _stars = 5;
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵'];
+    Navigator.of(context).pop(
+      _Review(
+        name: 'شما',
+        rating: persianDigits[_stars],
+        text: _controller.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Ui.background,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Ui.soft,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'ثبت نظر',
+                textAlign: TextAlign.right,
+                style: Ui.heading.copyWith(
+                  color: Ui.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                textDirection: TextDirection.ltr,
+                children: [
+                  for (int i = 1; i <= 5; i++)
+                    IconButton(
+                      onPressed: () => setState(() => _stars = i),
+                      icon: Icon(
+                        i <= _stars
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        size: 34,
+                        color: Ui.ruby,
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _controller,
+                maxLines: 3,
+                textAlign: TextAlign.right,
+                style: Ui.body.copyWith(fontSize: 13.5, height: 1.8),
+                decoration: InputDecoration(
+                  hintText: 'نظرت را بنویس… (اختیاری)',
+                  hintStyle: Ui.note,
+                  filled: true,
+                  fillColor: Ui.white,
+                  contentPadding: const EdgeInsets.all(14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: Ui.stroke),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: Ui.stroke),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: Ui.primary),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                height: 52,
+                decoration: BoxDecoration(
+                  gradient: Ui.accent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    onTap: _submit,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Center(
+                      child: Text('ثبت نظر', style: Ui.button),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
