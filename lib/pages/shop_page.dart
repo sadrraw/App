@@ -1538,7 +1538,8 @@ class _ReviewFormSheet extends StatefulWidget {
 }
 
 class _ReviewFormSheetState extends State<_ReviewFormSheet> {
-  int _stars = 5;
+  int _stars = 0;
+  bool _showStarError = false;
   final TextEditingController _controller = TextEditingController();
 
   @override
@@ -1548,6 +1549,10 @@ class _ReviewFormSheetState extends State<_ReviewFormSheet> {
   }
 
   void _submit() {
+    if (_stars == 0) {
+      setState(() => _showStarError = true);
+      return;
+    }
     Navigator.of(context).pop(
       _Review(name: 'شما', stars: _stars, text: _controller.text.trim()),
     );
@@ -1598,17 +1603,42 @@ class _ReviewFormSheetState extends State<_ReviewFormSheet> {
                 children: [
                   for (int i = 1; i <= 5; i++)
                     IconButton(
-                      onPressed: () => setState(() => _stars = i),
-                      icon: Icon(
-                        i <= _stars
-                            ? Icons.star_rounded
-                            : Icons.star_border_rounded,
-                        size: 34,
-                        color: Ui.ruby,
-                      ),
+                      onPressed: () => setState(() {
+                        _stars = i;
+                        _showStarError = false;
+                      }),
+                      icon: i <= _stars
+                          ? const Icon(
+                              Icons.star_rounded,
+                              size: 34,
+                              color: Ui.ruby,
+                            )
+                          : const Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Icon(
+                                  Icons.star_rounded,
+                                  size: 34,
+                                  color: Ui.white,
+                                ),
+                                Icon(
+                                  Icons.star_border_rounded,
+                                  size: 34,
+                                  color: Ui.rose,
+                                ),
+                              ],
+                            ),
                     ),
                 ],
               ),
+              if (_showStarError) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'اول ستاره بده',
+                  textAlign: TextAlign.center,
+                  style: Ui.note.copyWith(color: Ui.primary),
+                ),
+              ],
               const SizedBox(height: 10),
               TextField(
                 controller: _controller,
@@ -1684,7 +1714,7 @@ class _SimilarProducts extends StatelessWidget {
         Text('محصول‌های مشابه', style: Ui.title.copyWith(height: 1.6)),
         const SizedBox(height: 12),
         SizedBox(
-          height: 196,
+          height: 212,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),

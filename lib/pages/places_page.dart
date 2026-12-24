@@ -1719,7 +1719,8 @@ class _PlaceReviewFormSheet extends StatefulWidget {
 }
 
 class _PlaceReviewFormSheetState extends State<_PlaceReviewFormSheet> {
-  int _stars = 5;
+  int _stars = 0;
+  bool _showStarError = false;
   final TextEditingController _controller = TextEditingController();
 
   @override
@@ -1729,6 +1730,10 @@ class _PlaceReviewFormSheetState extends State<_PlaceReviewFormSheet> {
   }
 
   void _submit() {
+    if (_stars == 0) {
+      setState(() => _showStarError = true);
+      return;
+    }
     const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵'];
     Navigator.of(context).pop(
       _Review(
@@ -1784,17 +1789,42 @@ class _PlaceReviewFormSheetState extends State<_PlaceReviewFormSheet> {
                 children: [
                   for (int i = 1; i <= 5; i++)
                     IconButton(
-                      onPressed: () => setState(() => _stars = i),
-                      icon: Icon(
-                        i <= _stars
-                            ? Icons.star_rounded
-                            : Icons.star_border_rounded,
-                        size: 34,
-                        color: Ui.ruby,
-                      ),
+                      onPressed: () => setState(() {
+                        _stars = i;
+                        _showStarError = false;
+                      }),
+                      icon: i <= _stars
+                          ? const Icon(
+                              Icons.star_rounded,
+                              size: 34,
+                              color: Ui.ruby,
+                            )
+                          : const Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Icon(
+                                  Icons.star_rounded,
+                                  size: 34,
+                                  color: Ui.white,
+                                ),
+                                Icon(
+                                  Icons.star_border_rounded,
+                                  size: 34,
+                                  color: Ui.rose,
+                                ),
+                              ],
+                            ),
                     ),
                 ],
               ),
+              if (_showStarError) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'اول ستاره بده',
+                  textAlign: TextAlign.center,
+                  style: Ui.note.copyWith(color: Ui.primary),
+                ),
+              ],
               const SizedBox(height: 10),
               TextField(
                 controller: _controller,
