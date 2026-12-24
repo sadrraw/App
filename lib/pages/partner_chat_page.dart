@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme.dart';
+import '../widgets/photo_viewer.dart';
 
 class PartnerChatPage extends StatefulWidget {
   const PartnerChatPage({super.key, required this.onHome});
@@ -39,6 +43,10 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
   _ChatMessage? _editingMessage;
 
   bool _featuresExpanded = false;
+  bool _recording = false;
+  bool _recordCancel = false;
+  int _recordSeconds = 0;
+  Timer? _recordTimer;
   int _nextMessageId = 1;
 
   @override
@@ -47,6 +55,7 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
     _messageController.dispose();
     _messagesScrollController.dispose();
     _messageFocus.dispose();
+    _recordTimer?.cancel();
     super.dispose();
   }
 
@@ -76,6 +85,83 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
 
   void _comingSoon() {
     _showSnack('به‌زودی');
+  }
+
+  Future<void> _copyInviteCode() async {
+    await Clipboard.setData(const ClipboardData(text: _inviteCode));
+    if (mounted) _showSnack('کد دعوت کپی شد ✓');
+  }
+
+  Future<void> _pasteCode() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = (data?.text ?? '').trim();
+    if (!mounted) return;
+    if (text.isEmpty) {
+      _showSnack('چیزی برای چسباندن نیست');
+      return;
+    }
+    setState(() {
+      _codeController.text = text;
+      _codeController.selection =
+          TextSelection.collapsed(offset: text.length);
+    });
+  }
+
+  void _sendPhoto() {
+    setState(() {
+      _messages.add(_ChatMessage(
+        id: _nextMessageId++,
+        text: '',
+        time: _currentTime(),
+        isMine: true,
+        imageAsset: 'assets/images/product_flower.webp',
+      ));
+    });
+    _scrollToEnd();
+  }
+
+  void _startRecording() {
+    setState(() {
+      _recording = true;
+      _recordCancel = false;
+      _recordSeconds = 0;
+    });
+    _recordTimer?.cancel();
+    _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _recordSeconds++);
+    });
+  }
+
+  void _finishRecording() {
+    if (!_recording) return;
+    _recordTimer?.cancel();
+    final seconds = _recordSeconds < 1 ? 1 : _recordSeconds;
+    final cancelled = _recordCancel;
+    setState(() {
+      _recording = false;
+      _recordCancel = false;
+      _recordSeconds = 0;
+    });
+    if (cancelled) {
+      _showSnack('ضبط لغو شد');
+      return;
+    }
+    setState(() {
+      _messages.add(_ChatMessage(
+        id: _nextMessageId++,
+        text: '',
+        time: _currentTime(),
+        isMine: true,
+        voiceSeconds: seconds,
+      ));
+    });
+    _scrollToEnd();
+  }
+
+  String _recordTime() {
+    final m = (_recordSeconds ~/ 60).toString().padLeft(2, '0');
+    final sec = (_recordSeconds % 60).toString().padLeft(2, '0');
+    return _persianDigits('$m:$sec');
   }
 
   String _persianDigits(String value) {
@@ -720,9 +806,7 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
                     side: BorderSide(color: Ui.soft),
                   ),
                   child: IconButton(
-                    onPressed: () {
-                      _showSnack('کد دعوت کپی شد');
-                    },
+                    onPressed: _copyInviteCode,
                     tooltip: 'کپی کد دعوت',
                     icon: const Icon(Icons.copy_rounded),
                     color: Ui.ruby,
@@ -783,6 +867,12 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
                 letterSpacing: 0,
               ),
               counterText: '',
+              suffixIcon: IconButton(
+                onPressed: _pasteCode,
+                tooltip: 'چسباندن',
+                icon: const Icon(Icons.content_paste_rounded, size: 20),
+                color: Ui.ruby,
+              ),
               filled: true,
               fillColor: Ui.background,
               contentPadding: const EdgeInsets.symmetric(
@@ -1327,7 +1417,10 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 7, 14, 14),
-      child: Container(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
         decoration: BoxDecoration(
           color: Ui.white,
           borderRadius: BorderRadius.circular(29),
@@ -1403,21 +1496,95 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
                       ),
                     ),
                   ),
-                  _ComposerIconButton(
-                    icon: Icons.mic_none_rounded,
-                    tooltip: 'ضبط صدا',
-                    onTap: _comingSoon,
+                  GestureDetector(
+                    key: const ValueKey('voice-record-button'),
+                    onLongPressStart: (_) => _startRecording(),
+                    onLongPressMoveUpdate: (details) {
+                      final cancel = details.offsetFromOrigin.dx < -60;
+                      if (cancel != _recordCancel) {
+                        setState(() => _recordCancel = cancel);
+                      }
+                    },
+                    onLongPressEnd: (_) => _finishRecording(),
+                    onLongPressCancel: _finishRecording,
+                    onLongPressUp: _finishRecording,
+                    onTap: () =>
+                        _showSnack('برای ضبط صدا، دکمه را نگه دار'),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      child: Icon(
+                        _recording
+                            ? Icons.mic_rounded
+                            : Icons.mic_none_rounded,
+                        color: _recording ? Colors.red : Ui.ruby,
+                        size: _recording ? 30 : 24,
+                      ),
+                    ),
                   ),
                   _ComposerIconButton(
                     icon: Icons.image_outlined,
                     tooltip: 'ارسال عکس',
-                    onTap: _comingSoon,
+                    onTap: _sendPhoto,
                   ),
                 ],
               ),
             ),
           ],
         ),
+          ),
+          if (_recording)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 68,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Ui.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Ui.soft),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Ui.primary.withAlpha(30),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _recordTime(),
+                      style: Ui.body.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _recordCancel
+                            ? 'رها کن تا لغو شود'
+                            : 'در حال ضبط… رها کن تا ارسال شود، بکش تا لغو شود',
+                        style: Ui.note.copyWith(
+                          color: _recordCancel ? Colors.red : Ui.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1451,14 +1618,11 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
                   color: Ui.white,
                   size: 25,
                 )
-              : const RotatedBox(
-                  quarterTurns: 2,
-                  child: Icon(
-                    Icons.send_rounded,
-                    textDirection: TextDirection.ltr,
-                    color: Ui.white,
-                    size: 23,
-                  ),
+              : const Icon(
+                  Icons.send_rounded,
+                  textDirection: TextDirection.ltr,
+                  color: Ui.white,
+                  size: 23,
                 ),
         ),
       ),
@@ -1556,6 +1720,8 @@ class _ChatMessage {
     this.quotedText,
     this.quotedName,
     this.reaction,
+    this.imageAsset,
+    this.voiceSeconds,
   });
 
   final int id;
@@ -1565,6 +1731,8 @@ class _ChatMessage {
   final String? quotedText;
   final String? quotedName;
 
+  final String? imageAsset;
+  final int? voiceSeconds;
   String? reaction;
   bool edited = false;
 }
@@ -1598,8 +1766,8 @@ class _MessageBubble extends StatelessWidget {
     final bubbleRadius = BorderRadius.only(
       topLeft: const Radius.circular(21),
       topRight: const Radius.circular(21),
-      bottomLeft: Radius.circular(mine ? 6 : 21),
-      bottomRight: Radius.circular(mine ? 21 : 6),
+      bottomLeft: Radius.circular(mine ? 21 : 6),
+      bottomRight: Radius.circular(mine ? 6 : 21),
     );
 
     return Padding(
@@ -1607,7 +1775,7 @@ class _MessageBubble extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           return Align(
-            alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
+            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: constraints.maxWidth * 0.82,
@@ -1653,15 +1821,48 @@ class _MessageBubble extends StatelessWidget {
                               ),
                               const SizedBox(height: 7),
                             ],
-                            Text(
-                              message.text,
-                              textDirection: TextDirection.rtl,
-                              style: Ui.body.copyWith(
-                                color: mine ? Ui.white : Ui.ink,
-                                height: 1.65,
-                                fontWeight: FontWeight.w400,
+                            if (message.imageAsset != null)
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => showPhotoViewer(
+                                  context,
+                                  images: [message.imageAsset!],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Image.asset(
+                                    message.imageAsset!,
+                                    width: 220,
+                                    height: 160,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        const SizedBox(
+                                      width: 220,
+                                      height: 160,
+                                      child: Icon(
+                                        Icons.image_outlined,
+                                        size: 48,
+                                        color: Ui.rose,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else if (message.voiceSeconds != null)
+                              _VoiceBubble(
+                                seconds: message.voiceSeconds!,
+                                mine: mine,
+                              )
+                            else
+                              Text(
+                                message.text,
+                                textDirection: TextDirection.rtl,
+                                style: Ui.body.copyWith(
+                                  color: mine ? Ui.white : Ui.ink,
+                                  height: 1.65,
+                                  fontWeight: FontWeight.w400,
+                                ),
                               ),
-                            ),
                             const SizedBox(height: 4),
                             _MessageTime(message: message),
                           ],
@@ -1671,8 +1872,8 @@ class _MessageBubble extends StatelessWidget {
                     if (hasReaction)
                       Positioned(
                         bottom: 0,
-                        left: mine ? 9 : null,
-                        right: mine ? null : 9,
+                        left: mine ? null : 9,
+                        right: mine ? 9 : null,
                         child: Container(
                           constraints: const BoxConstraints(
                             minWidth: 34,
@@ -1713,6 +1914,70 @@ class _MessageBubble extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _VoiceBubble extends StatefulWidget {
+  const _VoiceBubble({required this.seconds, required this.mine});
+  final int seconds;
+  final bool mine;
+  @override
+  State<_VoiceBubble> createState() => _VoiceBubbleState();
+}
+
+class _VoiceBubbleState extends State<_VoiceBubble> {
+  bool _playing = false;
+  @override
+  Widget build(BuildContext context) {
+    final color = widget.mine ? Ui.white : Ui.primary;
+    final m = (widget.seconds ~/ 60).toString().padLeft(2, '0');
+    final sec = (widget.seconds % 60).toString().padLeft(2, '0');
+    const bars = [8.0, 14.0, 20.0, 12.0, 22.0, 16.0, 10.0, 18.0, 24.0, 13.0, 19.0, 9.0, 15.0, 21.0, 11.0, 17.0];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          onTap: () => setState(() => _playing = !_playing),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: widget.mine ? Ui.white.withAlpha(45) : Ui.light,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              color: color,
+              size: 24,
+              textDirection: TextDirection.ltr,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (final h in bars)
+              Container(
+                width: 3,
+                height: h,
+                margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                decoration: BoxDecoration(
+                  color: color.withAlpha(_playing ? 255 : 170),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(width: 8),
+        Text(
+          '$m:$sec',
+          textDirection: TextDirection.ltr,
+          style: Ui.note.copyWith(color: color, fontSize: 11),
+        ),
+      ],
     );
   }
 }
