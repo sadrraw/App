@@ -200,7 +200,7 @@ class _AppShellState extends State<AppShell>
               index: _pageIndex,
               children: [
                 HomePage(onOpen: _open),
-                ShopPage(onHome: _home),
+                ShopPage(onHome: _home, onAsk: () => _open(Section.chat)),
                 PlacesPage(onHome: _home),
                 ChatbotPage(onHome: _home, onOpen: _open),
                 PartnerChatPage(onHome: _home),

@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 
 class ShopPage extends StatefulWidget {
-  const ShopPage({super.key, required this.onHome});
+  const ShopPage({super.key, required this.onHome, required this.onAsk});
 
   final VoidCallback onHome;
+  final VoidCallback onAsk;
 
   @override
   State<ShopPage> createState() => _ShopPageState();
@@ -57,7 +58,10 @@ class _ShopPageState extends State<ShopPage> {
           return false;
         },
         child: _ProductDetailPage(
+          key: ValueKey<String>(openProduct.id),
           product: openProduct,
+          onAsk: widget.onAsk,
+          onOpenProduct: _openProduct,
           isFavorite: _favorites.contains(openProduct.id),
           onBack: _closeProduct,
           onFavoriteChanged: (value) {
@@ -436,6 +440,10 @@ class _ProductCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
+                            if (product.isLavikPick) ...[
+                              const _LavikBadge(),
+                              const SizedBox(height: 5),
+                            ],
                             Text(
                               product.name,
                               maxLines: 2,
@@ -506,15 +514,17 @@ class _ProductImage extends StatelessWidget {
   const _ProductImage({
     required this.product,
     required this.fallbackSize,
+    this.imagePath,
   });
 
   final _Product product;
   final double fallbackSize;
+  final String? imagePath;
 
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      product.image,
+      imagePath ?? product.image,
       width: double.infinity,
       height: double.infinity,
       fit: BoxFit.cover,
@@ -779,16 +789,21 @@ class _EmptyCategory extends StatelessWidget {
 
 class _ProductDetailPage extends StatefulWidget {
   const _ProductDetailPage({
+    super.key,
     required this.product,
     required this.isFavorite,
     required this.onFavoriteChanged,
     required this.onBack,
+    required this.onAsk,
+    required this.onOpenProduct,
   });
 
   final _Product product;
   final bool isFavorite;
   final ValueChanged<bool> onFavoriteChanged;
   final VoidCallback onBack;
+  final VoidCallback onAsk;
+  final ValueChanged<_Product> onOpenProduct;
 
   @override
   State<_ProductDetailPage> createState() => _ProductDetailPageState();
@@ -801,6 +816,14 @@ class _ProductDetailPageState extends State<_ProductDetailPage> {
   void initState() {
     super.initState();
     _isFavorite = widget.isFavorite;
+  }
+
+  @override
+  void didUpdateWidget(_ProductDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.product.id != widget.product.id) {
+      _isFavorite = widget.isFavorite;
+    }
   }
 
   void _toggleFavorite() {
@@ -882,6 +905,12 @@ class _ProductDetailPageState extends State<_ProductDetailPage> {
                                     height: 1.6,
                                   ),
                                 ),
+                                if (product.isLavikPick) ...[
+                                  const SizedBox(height: 8),
+                                  const _LavikBadge(),
+                                ],
+                                const SizedBox(height: 8),
+                                _RatingRow(product: product),
                                 const SizedBox(height: 10),
                                 _CategoryLabel(
                                   text: product.category,
@@ -958,8 +987,32 @@ class _ProductDetailPageState extends State<_ProductDetailPage> {
                                     ),
                                   ],
                                 ),
+                                const SizedBox(height: 18),
+                                _AskButton(onTap: widget.onAsk),
+                                const SizedBox(height: 20),
+                                Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  color: Ui.stroke,
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  'نظر خریداران',
+                                  style: Ui.title.copyWith(height: 1.6),
+                                ),
+                                const SizedBox(height: 10),
+                                // Demo reviews until real reviews connect.
+                                for (final review in product.reviews) ...[
+                                  _ReviewTile(review: review),
+                                  const SizedBox(height: 12),
+                                ],
                               ],
                             ),
+                          ),
+                          const SizedBox(height: 18),
+                          _SimilarProducts(
+                            product: product,
+                            onTap: widget.onOpenProduct,
                           ),
                         ],
                       ),
@@ -980,7 +1033,7 @@ class _ProductDetailPageState extends State<_ProductDetailPage> {
   }
 }
 
-class _DetailPhoto extends StatelessWidget {
+class _DetailPhoto extends StatefulWidget {
   const _DetailPhoto({
     required this.product,
     required this.isFavorite,
@@ -996,7 +1049,17 @@ class _DetailPhoto extends StatelessWidget {
   final VoidCallback onShare;
 
   @override
+  State<_DetailPhoto> createState() => _DetailPhotoState();
+}
+
+class _DetailPhotoState extends State<_DetailPhoto> {
+  int _page = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final product = widget.product;
+    final images = product.images;
+
     return Container(
       width: double.infinity,
       height: 320,
@@ -1008,21 +1071,56 @@ class _DetailPhoto extends StatelessWidget {
             padding: const EdgeInsets.all(1),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(23),
-              child: Hero(
-                tag: 'shop-product-${product.id}',
-                child: _ProductImage(
-                  product: product,
-                  fallbackSize: 76,
-                ),
+              child: PageView.builder(
+                key: const ValueKey<String>('shop-gallery'),
+                itemCount: images.length,
+                onPageChanged: (index) => setState(() => _page = index),
+                itemBuilder: (context, index) {
+                  final image = _ProductImage(
+                    product: product,
+                    fallbackSize: 76,
+                    imagePath: images[index],
+                  );
+                  if (index == 0) {
+                    return Hero(
+                      tag: 'shop-product-${product.id}',
+                      child: image,
+                    );
+                  }
+                  return image;
+                },
               ),
             ),
           ),
+          if (images.length > 1)
+            Positioned(
+              bottom: 12,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(images.length, (index) {
+                  final active = index == _page;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: active ? 18 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: active ? Ui.primary : Ui.white.withAlpha(200),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Ui.soft, width: 0.6),
+                    ),
+                  );
+                }),
+              ),
+            ),
           Positioned(
             top: 10,
             right: 10,
             child: _PhotoActionButton(
               label: 'بازگشت',
-              onTap: onBack,
+              onTap: widget.onBack,
               child: RotatedBox(
                 quarterTurns: 2,
                 child: Icon(
@@ -1041,13 +1139,13 @@ class _DetailPhoto extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _FavoriteButton(
-                  isFavorite: isFavorite,
-                  onTap: onFavoriteTap,
+                  isFavorite: widget.isFavorite,
+                  onTap: widget.onFavoriteTap,
                 ),
                 const SizedBox(height: 5),
                 _PhotoActionButton(
                   label: 'اشتراک‌گذاری',
-                  onTap: onShare,
+                  onTap: widget.onShare,
                   child: Icon(
                     Icons.share_outlined,
                     color: Ui.ruby,
@@ -1170,6 +1268,264 @@ class _StoreButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+class _LavikBadge extends StatelessWidget {
+  const _LavikBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        gradient: Ui.accent,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.auto_awesome_rounded, size: 12, color: Ui.white),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              'پیشنهاد لاویک',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Ui.label.copyWith(color: Ui.white, height: 1.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RatingRow extends StatelessWidget {
+  const _RatingRow({required this.product});
+
+  final _Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    // Demo rating until real reviews connect.
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 5; i++)
+          Icon(
+            i < product.rating.round()
+                ? Icons.star_rounded
+                : Icons.star_border_rounded,
+            size: 18,
+            color: Ui.primary,
+          ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            '${product.ratingLabel} (${product.reviewCountLabel} نظر)',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Ui.note.copyWith(height: 1.6),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AskButton extends StatelessWidget {
+  const _AskButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(16);
+    return Container(
+      width: double.infinity,
+      height: 50,
+      decoration: BoxDecoration(
+        color: Ui.light,
+        borderRadius: radius,
+        border: Border.all(color: Ui.soft),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          splashColor: Ui.soft.withAlpha(90),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.chat_bubble_outline_rounded,
+                  size: 20, color: Ui.primary),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'از چی بگم بپرس',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Ui.action.copyWith(fontSize: 14, height: 1.6),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewTile extends StatelessWidget {
+  const _ReviewTile({required this.review});
+
+  final _Review review;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Ui.pink,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Ui.soft, width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: Ui.light,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.person_outline_rounded,
+                    size: 18, color: Ui.ruby),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  review.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Ui.label.copyWith(height: 1.6),
+                ),
+              ),
+              for (var i = 0; i < 5; i++)
+                Icon(
+                  i < review.stars
+                      ? Icons.star_rounded
+                      : Icons.star_border_rounded,
+                  size: 14,
+                  color: Ui.primary,
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            review.text,
+            style: Ui.note.copyWith(color: Ui.ink, height: 1.8),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SimilarProducts extends StatelessWidget {
+  const _SimilarProducts({required this.product, required this.onTap});
+
+  final _Product product;
+  final ValueChanged<_Product> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final others = _products.where((p) => p.id != product.id).toList()
+      ..sort((a, b) {
+        final aSame = a.category == product.category ? 0 : 1;
+        final bSame = b.category == product.category ? 0 : 1;
+        return aSame.compareTo(bSame);
+      });
+    if (others.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('محصول‌های مشابه', style: Ui.title.copyWith(height: 1.6)),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 196,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: others.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              final item = others[index];
+              final radius = BorderRadius.circular(20);
+              return SizedBox(
+                width: 140,
+                child: DecoratedBox(
+                  decoration: Ui.panel(),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: radius,
+                    child: InkWell(
+                      onTap: () => onTap(item),
+                      borderRadius: radius,
+                      splashColor: Ui.soft.withAlpha(65),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClipRRect(
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(19),
+                              topRight: Radius.circular(19),
+                            ),
+                            child: SizedBox(
+                              height: 96,
+                              width: double.infinity,
+                              child: _ProductImage(
+                                product: item,
+                                fallbackSize: 34,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Ui.label.copyWith(height: 1.6),
+                                ),
+                                const SizedBox(height: 6),
+                                _PricePill(price: item.price),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1456,6 +1812,12 @@ class _Product {
     required this.shortDescription,
     required this.fullDescription,
     required this.icon,
+    required this.images,
+    required this.rating,
+    required this.ratingLabel,
+    required this.reviewCountLabel,
+    required this.reviews,
+    this.isLavikPick = false,
   });
 
   final String id;
@@ -1468,6 +1830,21 @@ class _Product {
   final String shortDescription;
   final String fullDescription;
   final IconData icon;
+  // Demo gallery/rating/reviews until seller photos and real reviews connect.
+  final List<String> images;
+  final double rating;
+  final String ratingLabel;
+  final String reviewCountLabel;
+  final List<_Review> reviews;
+  final bool isLavikPick;
+}
+
+class _Review {
+  const _Review({required this.name, required this.stars, required this.text});
+
+  final String name;
+  final int stars;
+  final String text;
 }
 
 const List<_Product> _products = [
@@ -1485,6 +1862,19 @@ const List<_Product> _products = [
         'ترکیب رنگ‌های ملایم این باکس، حس لطیف و عاشقانه‌ای دارد. '
         'برای وقتی که می‌خواهید بدون گفتن حتی یک کلمه، به او بگویید چقدر دوستش دارید.',
     icon: Icons.local_florist_outlined,
+    images: [
+      'assets/images/product_flower.webp',
+      'assets/images/product_necklace.webp',
+      'assets/images/product_perfume.webp',
+    ],
+    rating: 4.8,
+    ratingLabel: '۴٫۸',
+    reviewCountLabel: '۱۲۴',
+    isLavikPick: true,
+    reviews: [
+      _Review(name: 'سارا', stars: 5, text: 'گل‌ها خیلی تازه و خوش‌بو بودن، دقیقاً مثل عکسش.'),
+      _Review(name: 'مریم', stars: 5, text: 'بسته‌بندیش خیلی شیک بود، پارتنرم عاشقش شد.'),
+    ],
   ),
   _Product(
     id: 'teddy',
@@ -1500,6 +1890,18 @@ const List<_Product> _products = [
         'چهره‌ی شیرین و بافت لطیفش لبخند را به لب می‌آورد. '
         'یک هدیه‌ی بامزه برای تولد کسی که دوست دارید همیشه یاد شما بیفتد.',
     icon: Icons.toys_outlined,
+    images: [
+      'assets/images/product_teddy.webp',
+      'assets/images/product_flower.webp',
+      'assets/images/product_necklace.webp',
+    ],
+    rating: 4.6,
+    ratingLabel: '۴٫۶',
+    reviewCountLabel: '۸۹',
+    reviews: [
+      _Review(name: 'نگار', stars: 5, text: 'خیلی نرم و بزرگه، از عکسش هم قشنگ‌تره.'),
+      _Review(name: 'الهه', stars: 4, text: 'کیفیتش خوبه، فقط کاش رنگ‌های دیگه هم داشت.'),
+    ],
   ),
   _Product(
     id: 'perfume',
@@ -1515,6 +1917,18 @@ const List<_Product> _products = [
         'ترکیب ملایم نت‌های گلی، حس تازگی و آرامش را در طول روز همراهتان می‌کند. '
         'هدیه‌ای برای سالگردتان که با هر بار استفاده، خاطره‌ای شیرین را زنده می‌کند.',
     icon: Icons.water_drop_outlined,
+    images: [
+      'assets/images/product_perfume.webp',
+      'assets/images/product_flower.webp',
+      'assets/images/product_teddy.webp',
+    ],
+    rating: 4.7,
+    ratingLabel: '۴٫۷',
+    reviewCountLabel: '۱۵۶',
+    reviews: [
+      _Review(name: 'زهرا', stars: 5, text: 'بوش ملایم و شیکه، ماندگاریش هم خوبه.'),
+      _Review(name: 'فاطمه', stars: 4, text: 'برای هدیه گرفتم، خیلی خوشش اومد.'),
+    ],
   ),
   _Product(
     id: 'necklace',
@@ -1530,5 +1944,18 @@ const List<_Product> _products = [
         'ظاهر ساده و شیک آن به‌راحتی با استایل روزمره و لباس‌های مهمانی هماهنگ می‌شود. '
         'یادگاری کوچکی از یک عشق بزرگ، برای کسی که همیشه در قلب شماست.',
     icon: Icons.diamond_outlined,
+    images: [
+      'assets/images/product_necklace.webp',
+      'assets/images/product_perfume.webp',
+      'assets/images/product_flower.webp',
+    ],
+    rating: 4.9,
+    ratingLabel: '۴٫۹',
+    reviewCountLabel: '۲۰۳',
+    isLavikPick: true,
+    reviews: [
+      _Review(name: 'ریحانه', stars: 5, text: 'خیلی ظریف و قشنگه، رنگش هم ثابت مونده.'),
+      _Review(name: 'درسا', stars: 5, text: 'جعبه‌اش برای هدیه عالی بود.'),
+    ],
   ),
 ];
