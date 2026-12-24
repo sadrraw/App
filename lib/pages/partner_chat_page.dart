@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../theme.dart';
-import '../widgets/section_page.dart';
 
 class PartnerChatPage extends StatefulWidget {
   const PartnerChatPage({super.key, required this.onHome});
@@ -14,364 +12,1530 @@ class PartnerChatPage extends StatefulWidget {
 }
 
 class _PartnerChatPageState extends State<PartnerChatPage> {
-  final _messageController = TextEditingController();
-  final _messageScrollController = ScrollController();
+  static const String _inviteCode = '۴۸۲۷۱۵';
 
-  final List<String> _messages = [];
+  static const List<_RelationshipFeature> _features = [
+    _RelationshipFeature(Icons.pets_outlined, 'پت مشترک'),
+    _RelationshipFeature(Icons.sports_esports_outlined, 'بازی دونفره'),
+    _RelationshipFeature(Icons.help_outline_rounded, 'سؤال روزانه'),
+    _RelationshipFeature(Icons.photo_library_outlined, 'خاطره‌ها'),
+    _RelationshipFeature(
+      Icons.calendar_today_outlined,
+      'شمارش روزهای رابطه',
+    ),
+    _RelationshipFeature(Icons.card_giftcard_outlined, 'مناسبت‌ها'),
+  ];
 
-  String _inviteCode = '';
-  bool _connected = false;
+  final TextEditingController _codeController = TextEditingController();
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _messagesScrollController = ScrollController();
+  final FocusNode _messageFocus = FocusNode();
 
-  @override
-  void initState() {
-    super.initState();
-    _inviteCode = _newInviteCode();
-  }
+  final List<String> _requests = ['سارا', 'مریم'];
+  final List<_ChatMessage> _messages = [];
+
+  String? _partnerName;
+  _ChatMessage? _replyingTo;
+  _ChatMessage? _editingMessage;
+
+  bool _featuresExpanded = false;
+  int _nextMessageId = 1;
 
   @override
   void dispose() {
+    _codeController.dispose();
     _messageController.dispose();
-    _messageScrollController.dispose();
+    _messagesScrollController.dispose();
+    _messageFocus.dispose();
     super.dispose();
   }
 
-  String _newInviteCode() {
-    final value = DateTime.now().microsecondsSinceEpoch % 1000000;
-    return value.toString().padLeft(6, '0');
-  }
+  void _showSnack(String text) {
+    final messenger = ScaffoldMessenger.of(context);
 
-  void _regenerateInviteCode() {
-    setState(() => _inviteCode = _newInviteCode());
-    _showInviteCodeDialog();
-  }
-
-  void _openInviteSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return _InviteSheet(
-          inviteCode: _inviteCode,
-          onConnected: (code) {
-            if (!mounted) return;
-            setState(() => _connected = true);
-            Navigator.of(sheetContext).pop();
-            notice(context, 'پارتنر به‌صورت نمایشی متصل شد');
-          },
-        );
-      },
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          text,
+          textDirection: TextDirection.rtl,
+          style: Ui.body.copyWith(
+            color: Ui.white,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        backgroundColor: Ui.ink,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
     );
   }
 
-  Future<void> _copyText(
-    String text, {
-    required String message,
-  }) async {
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!mounted) return;
-    notice(context, message);
+  void _comingSoon() {
+    _showSnack('به‌زودی');
   }
 
-  Future<void> _showInviteCodeDialog() async {
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          shape: const RoundedRectangleBorder(
-            borderRadius: Ui.small,
-          ),
-          title: const Text('کد دعوت جدید', style: Ui.heading),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'کد قبلی دیگر معتبر نیست.',
-                style: Ui.body,
-                textAlign: TextAlign.center,
-              ),
-              Ui.space,
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: SelectableText(
-                  _inviteCode,
-                  style: Ui.heading.copyWith(
-                    color: Ui.primary,
-                    letterSpacing: 2,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                await _copyText(
-                  _inviteCode,
-                  message: 'کد دعوت کپی شد',
-                );
-                if (dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop();
-                }
-              },
-              child: const Text('کپی کد', style: Ui.action),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('بستن', style: Ui.action),
-            ),
-          ],
-        );
-      },
-    );
+  String _persianDigits(String value) {
+    const english = '0123456789';
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+
+    return value.split('').map((character) {
+      final index = english.indexOf(character);
+      return index < 0 ? character : persian[index];
+    }).join();
   }
 
-  Future<void> _deletePartner() async {
+  String _currentTime() {
+    final now = DateTime.now();
+    final hour = now.hour.toString().padLeft(2, '0');
+    final minute = now.minute.toString().padLeft(2, '0');
+
+    return _persianDigits('$hour:$minute');
+  }
+
+  // Demo messages only. Remove these initial messages for an empty live chat.
+  List<_ChatMessage> _demoMessages() {
+    return [
+      _ChatMessage(
+        id: _nextMessageId++,
+        text: 'سلام عزیزم، روزت چطور بود؟ 🤍',
+        time: '۲۱:۱۴',
+        isMine: false,
+      ),
+      _ChatMessage(
+        id: _nextMessageId++,
+        text: 'سلام جانم، خوب بود. تو چطوری؟',
+        time: '۲۱:۱۵',
+        isMine: true,
+      ),
+      _ChatMessage(
+        id: _nextMessageId++,
+        text: 'الان که با تو حرف می‌زنم بهترم 🥰',
+        time: '۲۱:۱۶',
+        isMine: false,
+        reaction: '❤️',
+      ),
+      _ChatMessage(
+        id: _nextMessageId++,
+        text: 'دلم برات تنگ شده بود',
+        time: '۲۱:۱۷',
+        isMine: true,
+      ),
+      _ChatMessage(
+        id: _nextMessageId++,
+        text: 'منم همین‌طور، فردا همدیگه رو ببینیم؟',
+        time: '۲۱:۱۸',
+        isMine: false,
+      ),
+      _ChatMessage(
+        id: _nextMessageId++,
+        text: 'حتماً، بریم همون کافه همیشگی؟ ☕',
+        time: '۲۱:۱۹',
+        isMine: true,
+      ),
+    ];
+  }
+
+  void _connect(String name) {
+    FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    _codeController.clear();
+    _messageController.clear();
+
+    setState(() {
+      _partnerName = name;
+      _featuresExpanded = false;
+      _replyingTo = null;
+      _editingMessage = null;
+      _requests.remove(name);
+      _nextMessageId = 1;
+
+      _messages
+        ..clear()
+        ..addAll(_demoMessages());
+    });
+  }
+
+  void _connectWithCode() {
+    if (_codeController.text.trim().isEmpty) {
+      _showSnack('کد دعوت پارتنرت را وارد کن');
+      return;
+    }
+
+    // Demo partner for invite-code connections.
+    _connect('سارا');
+  }
+
+  void _rejectRequest(String name) {
+    setState(() {
+      _requests.remove(name);
+    });
+
+    _showSnack('درخواست رد شد');
+  }
+
+  Future<void> _confirmRemovePartner() async {
+    FocusScope.of(context).unfocus();
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          shape: const RoundedRectangleBorder(
-            borderRadius: Ui.small,
+        return Dialog(
+          backgroundColor: Ui.white,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
           ),
-          title: const Text('حذف پارتنر', style: Ui.heading),
-          content: const Text(
-            'با حذف پارتنر، اتصال نمایشی و پیام‌های همین دستگاه پاک می‌شود.',
-            style: Ui.body,
-            textAlign: TextAlign.right,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('انصراف', style: Ui.action),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text(
-                'حذف پارتنر',
-                style: TextStyle(
-                  color: Ui.primary,
-                  fontWeight: FontWeight.w700,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    onPressed: () {
+                      Navigator.of(dialogContext).pop(false);
+                    },
+                    tooltip: 'بستن',
+                    icon: const Icon(Icons.close_rounded),
+                    color: Ui.muted,
+                  ),
                 ),
-              ),
+                Container(
+                  width: 66,
+                  height: 66,
+                  decoration: BoxDecoration(
+                    color: Ui.light,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Ui.soft),
+                  ),
+                  child: const Icon(
+                    Icons.person_remove_outlined,
+                    color: Ui.ruby,
+                    size: 32,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'حذف پارتنر',
+                  style: Ui.heading,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'می‌خواهی اتصال با $_partnerName را قطع کنی؟',
+                  style: Ui.body.copyWith(
+                    color: Ui.muted,
+                    height: 1.8,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _GradientButton(
+                        label: 'حذف پارتنر',
+                        onTap: () {
+                          Navigator.of(dialogContext).pop(true);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _OutlineButton(
+                        label: 'انصراف',
+                        onTap: () {
+                          Navigator.of(dialogContext).pop(false);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
         );
       },
     );
 
-    if (confirmed != true || !mounted) return;
-
-    setState(() {
-      _connected = false;
-      _messages.clear();
-      _inviteCode = _newInviteCode();
-    });
-    notice(context, 'پارتنر حذف شد و کد دعوت جدید ساخته شد');
-  }
-
-  void _sendMessage() {
-    final message = _messageController.text.trim();
-    if (message.isEmpty || !_connected) return;
+    if (!mounted || confirmed != true) {
+      return;
+    }
 
     _messageController.clear();
-    setState(() => _messages.add(message));
+    _codeController.clear();
 
+    setState(() {
+      _partnerName = null;
+      _featuresExpanded = false;
+      _replyingTo = null;
+      _editingMessage = null;
+      _messages.clear();
+    });
+  }
+
+  void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_messageScrollController.hasClients) return;
-      _messageScrollController.animateTo(
-        _messageScrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOut,
+      if (!mounted || !_messagesScrollController.hasClients) {
+        return;
+      }
+
+      _messagesScrollController.animateTo(
+        _messagesScrollController.position.minScrollExtent,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
       );
     });
   }
 
-  void _showHeaderMenu() {
-    showModalBottomSheet<void>(
+  void _sendMessage() {
+    final text = _messageController.text.trim();
+
+    if (text.isEmpty) {
+      return;
+    }
+
+    final editing = _editingMessage;
+
+    if (editing != null) {
+      setState(() {
+        editing.text = text;
+        editing.edited = true;
+        _editingMessage = null;
+        _replyingTo = null;
+      });
+
+      _messageController.clear();
+      return;
+    }
+
+    final reply = _replyingTo;
+
+    setState(() {
+      _messages.add(
+        _ChatMessage(
+          id: _nextMessageId++,
+          text: text,
+          time: _currentTime(),
+          isMine: true,
+          quotedText: reply?.text,
+          quotedName: reply == null
+              ? null
+              : reply.isMine
+                  ? 'شما'
+                  : _partnerName,
+        ),
+      );
+
+      _replyingTo = null;
+      _editingMessage = null;
+    });
+
+    _messageController.clear();
+    _scrollToEnd();
+  }
+
+  void _startReply(_ChatMessage message) {
+    if (_editingMessage != null) {
+      _messageController.clear();
+    }
+
+    setState(() {
+      _editingMessage = null;
+      _replyingTo = message;
+    });
+
+    _messageFocus.requestFocus();
+  }
+
+  void _startEditing(_ChatMessage message) {
+    setState(() {
+      _replyingTo = null;
+      _editingMessage = message;
+    });
+
+    _messageController.value = TextEditingValue(
+      text: message.text,
+      selection: TextSelection.collapsed(
+        offset: message.text.length,
+      ),
+    );
+
+    _messageFocus.requestFocus();
+  }
+
+  void _cancelComposerAction() {
+    if (_editingMessage != null) {
+      _messageController.clear();
+    }
+
+    setState(() {
+      _replyingTo = null;
+      _editingMessage = null;
+    });
+  }
+
+  void _deleteMessage(_ChatMessage message) {
+    setState(() {
+      _messages.remove(message);
+
+      if (_replyingTo == message) {
+        _replyingTo = null;
+      }
+
+      if (_editingMessage == message) {
+        _editingMessage = null;
+        _messageController.clear();
+      }
+    });
+  }
+
+  Future<void> _showMessageMenu(_ChatMessage message) async {
+    FocusScope.of(context).unfocus();
+
+    final action = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.transparent,
+      backgroundColor: Ui.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(28),
+        ),
+      ),
       builder: (sheetContext) {
         return SafeArea(
-          child: Container(
-            margin: const EdgeInsets.all(Ui.sm),
-            decoration: Ui.panel(),
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!_connected)
-                  ListTile(
-                    leading: const Icon(
-                      Icons.person_add_alt_1_rounded,
-                      color: Ui.primary,
-                    ),
-                    title: const Text(
-                      'افزودن پارتنر',
-                      style: Ui.title,
-                    ),
+                SizedBox(
+                  height: 44,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Ui.soft,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: IconButton(
+                          onPressed: () {
+                            Navigator.of(sheetContext).pop();
+                          },
+                          tooltip: 'بستن',
+                          icon: const Icon(Icons.close_rounded),
+                          color: Ui.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Ui.background,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: Ui.soft),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      for (final reaction in ['❤️', '😍', '😂', '👍'])
+                        InkWell(
+                          onTap: () {
+                            Navigator.of(sheetContext).pop(reaction);
+                          },
+                          customBorder: const CircleBorder(),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 48,
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: message.reaction == reaction
+                                  ? Ui.pink
+                                  : Colors.transparent,
+                              border: Border.all(
+                                color: message.reaction == reaction
+                                    ? Ui.blush
+                                    : Colors.transparent,
+                              ),
+                            ),
+                            child: Text(
+                              reaction,
+                              style: const TextStyle(fontSize: 26),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _MessageMenuItem(
+                  icon: Icons.reply_rounded,
+                  label: 'پاسخ',
+                  onTap: () {
+                    Navigator.of(sheetContext).pop('reply');
+                  },
+                ),
+                if (message.isMine) ...[
+                  _MessageMenuItem(
+                    icon: Icons.edit_outlined,
+                    label: 'ویرایش',
                     onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      _openInviteSheet();
+                      Navigator.of(sheetContext).pop('edit');
                     },
                   ),
-                if (_connected)
-                  ListTile(
-                    leading: const Icon(
-                      Icons.refresh_rounded,
-                      color: Ui.primary,
-                    ),
-                    title: const Text(
-                      'ساخت کد دعوت جدید',
-                      style: Ui.title,
-                    ),
+                  _MessageMenuItem(
+                    icon: Icons.delete_outline_rounded,
+                    label: 'حذف',
+                    destructive: true,
                     onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      _regenerateInviteCode();
+                      Navigator.of(sheetContext).pop('delete');
                     },
                   ),
-                if (_connected)
-                  ListTile(
-                    leading: const Icon(
-                      Icons.person_remove_outlined,
-                      color: Ui.primary,
-                    ),
-                    title: const Text(
-                      'حذف پارتنر',
-                      style: Ui.title,
-                    ),
-                    onTap: () {
-                      Navigator.of(sheetContext).pop();
-                      _deletePartner();
-                    },
-                  ),
+                ],
               ],
             ),
           ),
         );
       },
     );
+
+    if (!mounted || action == null || !_messages.contains(message)) {
+      return;
+    }
+
+    switch (action) {
+      case 'reply':
+        _startReply(message);
+        break;
+      case 'edit':
+        _startEditing(message);
+        break;
+      case 'delete':
+        _deleteMessage(message);
+        break;
+      default:
+        setState(() {
+          message.reaction = action;
+        });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
+    return Material(
+      color: Ui.background,
       child: SafeArea(
         bottom: false,
-        child: Column(
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            _ChatHeader(
-              connected: _connected,
-              onMenu: _showHeaderMenu,
-            ),
-            Expanded(
-              child: _connected
-                  ? _ConnectedChat(
-                      messages: _messages,
-                      controller: _messageScrollController,
-                    )
-                  : _EmptyPartnerState(onAdd: _openInviteSheet),
-            ),
-            if (_connected)
-              _MessageComposer(
-                controller: _messageController,
-                onSend: _sendMessage,
-              ),
+            const _ChatBackground(),
+            if (_partnerName == null)
+              _buildAddPartnerPage()
+            else
+              _buildChatPage(),
           ],
         ),
       ),
     );
   }
-}
 
-class _ChatHeader extends StatelessWidget {
-  const _ChatHeader({
-    required this.connected,
-    required this.onMenu,
-  });
+  // ---------------------------------------------------------------------------
+  // Add partner
+  // ---------------------------------------------------------------------------
 
-  final bool connected;
-  final VoidCallback onMenu;
+  Widget _buildAddPartnerPage() {
+    return ListView(
+      key: const PageStorageKey<String>('partner-invitation'),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 112),
+      children: [
+        _buildInvitationHeader(),
+        const SizedBox(height: 24),
+        _buildEmptyAvatars(),
+        const SizedBox(height: 22),
+        _buildInviteCodeCard(),
+        const SizedBox(height: 14),
+        _buildPartnerCodeCard(),
+        const SizedBox(height: 24),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'درخواست‌های اتصال',
+            style: Ui.heading,
+          ),
+        ),
+        if (_requests.isNotEmpty) const SizedBox(height: 12),
+        for (final name in _requests)
+          Padding(
+            key: ValueKey<String>(name),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _buildRequestCard(name),
+          ),
+      ],
+    );
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Ui.md, Ui.sm, Ui.sm, Ui.xs),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: Ui.panel(
-              gradient: Ui.botTile,
-              mini: true,
+  Widget _buildInvitationHeader() {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const _HeartChatIcon(size: 36),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'چت با پارتنر',
+                style: Ui.hero,
+                textAlign: TextAlign.center,
+              ),
             ),
-            child: const Icon(
-              Icons.favorite_outline_rounded,
-              color: Ui.wine,
-              size: 25,
+          ],
+        ),
+        const SizedBox(height: 5),
+        Text(
+          'برای شروع، پارتنرت را اضافه کن',
+          style: Ui.note.copyWith(
+            fontSize: 13,
+            height: 1.7,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyAvatars() {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const _EmptyAvatar(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 15),
+              child: Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Ui.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Ui.soft),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Ui.primary.withAlpha(18),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.favorite_rounded,
+                  size: 21,
+                  color: Ui.ruby,
+                ),
+              ),
+            ),
+            const _EmptyAvatar(),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'وقتی به هم وصل شوید، عکس‌هایتان اینجا می‌آید',
+          style: Ui.note.copyWith(height: 1.7),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInviteCodeCard() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
+      decoration: Ui.panel(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _CardTitle(
+            icon: Icons.confirmation_number_outlined,
+            title: 'کد دعوت من',
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 7,
+            ),
+            decoration: BoxDecoration(
+              color: Ui.background,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Ui.soft),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _inviteCode,
+                        style: Ui.hero.copyWith(
+                          color: Ui.primary,
+                          fontSize: 30,
+                          letterSpacing: 6,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Material(
+                  color: Ui.white,
+                  shape: CircleBorder(
+                    side: BorderSide(color: Ui.soft),
+                  ),
+                  child: IconButton(
+                    onPressed: () {
+                      _showSnack('کد دعوت کپی شد');
+                    },
+                    tooltip: 'کپی کد دعوت',
+                    icon: const Icon(Icons.copy_rounded),
+                    color: Ui.ruby,
+                    iconSize: 21,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 42,
+                      height: 42,
+                    ),
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
             ),
           ),
-          Ui.across,
+          const SizedBox(height: 10),
+          Text(
+            'این کد را برای پارتنرت بفرست',
+            style: Ui.note,
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPartnerCodeCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: Ui.panel(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _CardTitle(
+            icon: Icons.person_add_outlined,
+            title: 'کد پارتنرت را وارد کن',
+          ),
+          const SizedBox(height: 15),
+          TextField(
+            controller: _codeController,
+            textDirection: TextDirection.ltr,
+            textAlign: TextAlign.center,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            maxLines: 1,
+            maxLength: 6,
+            cursorColor: Ui.primary,
+            style: Ui.heading.copyWith(
+              color: Ui.ink,
+              letterSpacing: 5,
+            ),
+            onSubmitted: (_) => _connectWithCode(),
+            decoration: InputDecoration(
+              hintText: 'کد دعوت پارتنرت',
+              hintTextDirection: TextDirection.rtl,
+              hintStyle: Ui.note.copyWith(
+                color: Ui.muted,
+                fontSize: 13,
+                letterSpacing: 0,
+              ),
+              counterText: '',
+              filled: true,
+              fillColor: Ui.background,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 15,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: Ui.soft),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: Ui.soft),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(
+                  color: Ui.ruby,
+                  width: 1.4,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 13),
+          _GradientButton(
+            label: 'اتصال به پارتنر',
+            height: 50,
+            onTap: _connectWithCode,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRequestCard(String name) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 13,
+      ),
+      decoration: Ui.panel(mini: true),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(14) > 17;
+
+          final details = Row(
+            children: [
+              const _PartnerAvatar(size: 46),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: Ui.title),
+                    const SizedBox(height: 3),
+                    Text(
+                      'می‌خواهد به تو وصل شود',
+                      style: Ui.note.copyWith(
+                        fontSize: 11.5,
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+
+          final actions = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _GradientButton(
+                label: 'قبول',
+                height: 37,
+                horizontalPadding: 16,
+                onTap: () => _connect(name),
+              ),
+              const SizedBox(width: 7),
+              _OutlineButton(
+                label: 'رد',
+                height: 37,
+                horizontalPadding: 16,
+                onTap: () => _rejectRequest(name),
+              ),
+            ],
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                details,
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: actions,
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(child: details),
+              const SizedBox(width: 8),
+              actions,
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Connected partner chat
+  // ---------------------------------------------------------------------------
+
+  Widget _buildChatPage() {
+    return Column(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final availableHeight = constraints.maxHeight;
+              final compact = availableHeight < 260;
+
+              final panelHeight = (availableHeight - 160)
+                  .clamp(0.0, 330.0)
+                  .toDouble();
+
+              if (availableHeight < 145) {
+                return _buildMessageArea();
+              }
+
+              return Column(
+                children: [
+                  _buildChatHeader(compact: compact),
+                  if (!compact) ...[
+                    _buildFeaturesPill(),
+                    _buildFeaturesPanel(panelHeight),
+                  ],
+                  Expanded(child: _buildMessageArea()),
+                ],
+              );
+            },
+          ),
+        ),
+        _buildComposer(),
+      ],
+    );
+  }
+
+  Widget _buildChatHeader({required bool compact}) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        17,
+        compact ? 4 : 10,
+        17,
+        compact ? 8 : 15,
+      ),
+      child: Row(
+        children: [
+          _PartnerAvatar(
+            size: compact ? 44 : 58,
+            online: true,
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('چت با پارتنر', style: Ui.title),
                 Text(
-                  connected
-                      ? 'متصل در نسخه نمایشی'
-                      : 'هنوز پارتنری اضافه نشده',
-                  style: Ui.note,
+                  _partnerName!,
+                  style: Ui.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'آنلاین',
+                  style: Ui.note.copyWith(
+                    color: Ui.primary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'گزینه‌های چت',
-            onPressed: onMenu,
-            icon: const Icon(
-              Icons.more_vert_rounded,
-              color: Ui.primary,
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Ui.white,
+              border: Border.all(color: Ui.soft.withAlpha(120)),
+              boxShadow: [
+                BoxShadow(
+                  color: Ui.primary.withAlpha(20),
+                  blurRadius: 16,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: PopupMenuButton<String>(
+              tooltip: 'گزینه‌های بیشتر',
+              padding: EdgeInsets.zero,
+              color: Ui.white,
+              elevation: 5,
+              position: PopupMenuPosition.under,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: Ui.soft),
+              ),
+              icon: const Icon(
+                Icons.more_horiz_rounded,
+                size: 24,
+                color: Ui.ink,
+              ),
+              onSelected: (value) {
+                if (value == 'remove') {
+                  _confirmRemovePartner();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem<String>(
+                  value: 'remove',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.person_remove_outlined,
+                        color: Ui.ruby,
+                        size: 21,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'حذف پارتنر',
+                        style: Ui.body.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
-}
 
-class _EmptyPartnerState extends StatelessWidget {
-  const _EmptyPartnerState({required this.onAdd});
+  Widget _buildFeaturesPill() {
+    final radius = BorderRadius.circular(26);
 
-  final VoidCallback onAdd;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerRight,
+            end: Alignment.centerLeft,
+            colors: [
+              Ui.pink,
+              Ui.light,
+              Ui.pearl,
+            ],
+          ),
+          borderRadius: radius,
+          border: Border.all(
+            color: Ui.soft.withAlpha(170),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Ui.primary.withAlpha(20),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: () {
+              FocusScope.of(context).unfocus();
 
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: Ui.inset,
+              setState(() {
+                _featuresExpanded = !_featuresExpanded;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(15, 8, 10, 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Ui.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Ui.primary.withAlpha(20),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.favorite_rounded,
+                      color: Ui.ruby,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'امکانات رابطه',
+                      style: Ui.title,
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _featuresExpanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    child: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      textDirection: TextDirection.ltr,
+                      color: Ui.ruby,
+                      size: 25,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeaturesPanel(double maxHeight) {
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 280),
+      reverseDuration: const Duration(milliseconds: 220),
+      curve: Curves.easeInOutCubic,
+      alignment: Alignment.topCenter,
+      child: !_featuresExpanded || maxHeight < 50
+          ? const SizedBox(
+              width: double.infinity,
+              height: 8,
+            )
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: maxHeight,
+                ),
+                decoration: Ui.panel(),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(24),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListView.separated(
+                    primary: false,
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    itemCount: _features.length,
+                    separatorBuilder: (context, index) {
+                      return Divider(
+                        height: 1,
+                        thickness: 1,
+                        indent: 18,
+                        endIndent: 18,
+                        color: Ui.light,
+                      );
+                    },
+                    itemBuilder: (context, index) {
+                      final feature = _features[index];
+
+                      return InkWell(
+                        onTap: _comingSoon,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                feature.icon,
+                                color: Ui.ruby,
+                                size: 23,
+                              ),
+                              const SizedBox(width: 13),
+                              Expanded(
+                                child: Text(
+                                  feature.label,
+                                  style: Ui.body.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_left_rounded,
+                                textDirection: TextDirection.ltr,
+                                color: Ui.rose,
+                                size: 23,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildMessageArea() {
+    if (_messages.isEmpty) {
+      return _buildEmptyChat();
+    }
+
+    return ListView.builder(
+      controller: _messagesScrollController,
+      reverse: true,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      itemCount: _messages.length + 1,
+      itemBuilder: (context, index) {
+        // The reversed list keeps the newest message above the composer.
+        if (index == 0) {
+          return const _TypingBubble();
+        }
+
+        final message = _messages[_messages.length - index];
+
+        return _MessageBubble(
+          key: ValueKey<int>(message.id),
+          message: message,
+          onLongPress: () => _showMessageMenu(message),
+        );
+      },
+    );
+  }
+
+  Widget _buildEmptyChat() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxHeight < 240;
+
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: compact ? 90 : 142,
+                  height: compact ? 90 : 142,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        Ui.pink,
+                        Ui.light,
+                        Ui.light.withAlpha(45),
+                      ],
+                      stops: const [0.1, 0.72, 1],
+                    ),
+                  ),
+                  child: Container(
+                    width: compact ? 72 : 112,
+                    height: compact ? 72 : 112,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Ui.background,
+                          Ui.pink,
+                        ],
+                      ),
+                      border: Border.all(
+                        color: Ui.soft.withAlpha(140),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Ui.primary.withAlpha(15),
+                          blurRadius: 25,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: _HeartChatIcon(
+                      size: compact ? 42 : 62,
+                    ),
+                  ),
+                ),
+                SizedBox(height: compact ? 12 : 20),
+                Text(
+                  'هنوز پیامی نیست',
+                  style: Ui.heading,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  'اولین پیام را برای پارتنرت بفرست',
+                  style: Ui.note.copyWith(
+                    fontSize: 13,
+                    height: 1.7,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Message composer
+  // ---------------------------------------------------------------------------
+
+  Widget _buildComposer() {
+    final hasPreview = _replyingTo != null || _editingMessage != null;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 7, 14, 14),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Ui.white,
+          borderRadius: BorderRadius.circular(29),
+          border: Border.all(
+            color: Ui.soft,
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Ui.primary.withAlpha(18),
+              blurRadius: 22,
+              offset: const Offset(0, 6),
+            ),
+            BoxShadow(
+              color: Ui.primary.withAlpha(8),
+              blurRadius: 8,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.forum_outlined,
-              color: Ui.rose,
-              size: 54,
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.bottomCenter,
+              child: hasPreview
+                  ? _buildComposerPreview()
+                  : const SizedBox(width: double.infinity),
             ),
-            Ui.space,
-            const Text(
-              'برای شروع، پارتنرت را اضافه کن.',
-              style: Ui.body,
-              textAlign: TextAlign.center,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _buildSendButton(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: TextField(
+                        controller: _messageController,
+                        focusNode: _messageFocus,
+                        minLines: 1,
+                        maxLines: 4,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        textDirection: TextDirection.rtl,
+                        textAlign: TextAlign.start,
+                        textAlignVertical: TextAlignVertical.center,
+                        cursorColor: Ui.primary,
+                        style: Ui.body.copyWith(
+                          height: 1.6,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'پیامت را بنویس…',
+                          hintStyle: Ui.body.copyWith(
+                            color: Ui.muted,
+                            fontWeight: FontWeight.w400,
+                          ),
+                          isDense: true,
+                          filled: false,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                            vertical: 11,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  _ComposerIconButton(
+                    icon: Icons.mic_none_rounded,
+                    tooltip: 'ضبط صدا',
+                    onTap: _comingSoon,
+                  ),
+                  _ComposerIconButton(
+                    icon: Icons.image_outlined,
+                    tooltip: 'ارسال عکس',
+                    onTap: _comingSoon,
+                  ),
+                ],
+              ),
             ),
-            Ui.space,
-            Pill(
-              'افزودن پارتنر',
-              onTap: onAdd,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSendButton() {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        gradient: Ui.accent,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Ui.primary.withAlpha(55),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: IconButton(
+          onPressed: _sendMessage,
+          padding: EdgeInsets.zero,
+          tooltip: _editingMessage == null ? 'ارسال پیام' : 'ذخیره ویرایش',
+          icon: _editingMessage != null
+              ? const Icon(
+                  Icons.check_rounded,
+                  color: Ui.white,
+                  size: 25,
+                )
+              : const RotatedBox(
+                  quarterTurns: 2,
+                  child: Icon(
+                    Icons.send_rounded,
+                    textDirection: TextDirection.ltr,
+                    color: Ui.white,
+                    size: 23,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildComposerPreview() {
+    final editing = _editingMessage != null;
+    final message = _editingMessage ?? _replyingTo!;
+
+    final title = editing
+        ? 'ویرایش پیام'
+        : message.isMine
+            ? 'پاسخ به خودت'
+            : 'پاسخ به $_partnerName';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 3),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 6,
+          vertical: 7,
+        ),
+        decoration: BoxDecoration(
+          color: Ui.background,
+          borderRadius: BorderRadius.circular(17),
+        ),
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: _cancelComposerAction,
+              tooltip: 'بستن',
+              icon: const Icon(Icons.close_rounded),
+              color: Ui.muted,
+              iconSize: 20,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(
+                width: 34,
+                height: 36,
+              ),
             ),
+            Container(
+              width: 3,
+              height: 37,
+              decoration: BoxDecoration(
+                color: Ui.ruby,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: Ui.action.copyWith(fontSize: 12),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    message.text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Ui.note,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              editing ? Icons.edit_outlined : Icons.reply_rounded,
+              color: Ui.ruby,
+              size: 21,
+            ),
+            const SizedBox(width: 5),
           ],
         ),
       ),
@@ -379,116 +1543,271 @@ class _EmptyPartnerState extends StatelessWidget {
   }
 }
 
-class _ConnectedChat extends StatelessWidget {
-  const _ConnectedChat({
-    required this.messages,
-    required this.controller,
+// -----------------------------------------------------------------------------
+// Local demo models
+// -----------------------------------------------------------------------------
+
+class _ChatMessage {
+  _ChatMessage({
+    required this.id,
+    required this.text,
+    required this.time,
+    required this.isMine,
+    this.quotedText,
+    this.quotedName,
+    this.reaction,
+    this.edited = false,
   });
 
-  final List<String> messages;
-  final ScrollController controller;
+  final int id;
+  String text;
+  final String time;
+  final bool isMine;
+  final String? quotedText;
+  final String? quotedName;
+
+  String? reaction;
+  bool edited;
+}
+
+class _RelationshipFeature {
+  const _RelationshipFeature(this.icon, this.label);
+
+  final IconData icon;
+  final String label;
+}
+
+// -----------------------------------------------------------------------------
+// Message bubbles
+// -----------------------------------------------------------------------------
+
+class _MessageBubble extends StatelessWidget {
+  const _MessageBubble({
+    super.key,
+    required this.message,
+    required this.onLongPress,
+  });
+
+  final _ChatMessage message;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
-    if (messages.isEmpty) {
-      return const SizedBox.expand();
-    }
+    final mine = message.isMine;
+    final hasReaction = message.reaction != null;
 
-    return ListView.builder(
-      controller: controller,
-      padding: const EdgeInsets.fromLTRB(
-        Ui.md,
-        Ui.sm,
-        Ui.md,
-        Ui.md,
-      ),
-      itemCount: messages.length,
-      itemBuilder: (context, index) {
-        return Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 320),
-            margin: const EdgeInsets.only(bottom: Ui.sm),
-            padding: const EdgeInsets.symmetric(
-              horizontal: Ui.md,
-              vertical: Ui.sm,
-            ),
-            decoration: const BoxDecoration(
-              gradient: Ui.accent,
-              borderRadius: BorderRadiusDirectional.only(
-                topStart: Radius.circular(18),
-                topEnd: Radius.circular(5),
-                bottomStart: Radius.circular(18),
-                bottomEnd: Radius.circular(18),
+    final bubbleRadius = BorderRadius.only(
+      topLeft: const Radius.circular(21),
+      topRight: const Radius.circular(21),
+      bottomLeft: Radius.circular(mine ? 6 : 21),
+      bottomRight: Radius.circular(mine ? 21 : 6),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Align(
+            alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: constraints.maxWidth * 0.82,
               ),
-              boxShadow: Ui.glow,
+              child: GestureDetector(
+                onLongPress: onLongPress,
+                behavior: HitTestBehavior.opaque,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: hasReaction ? 15 : 0,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(13, 10, 13, 7),
+                        decoration: BoxDecoration(
+                          color: mine ? null : Ui.white,
+                          gradient: mine ? Ui.accent : null,
+                          borderRadius: bubbleRadius,
+                          border: mine
+                              ? null
+                              : Border.all(
+                                  color: Ui.soft.withAlpha(180),
+                                ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Ui.primary.withAlpha(mine ? 27 : 15),
+                              blurRadius: mine ? 13 : 11,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (message.quotedText != null) ...[
+                              _QuotedMessage(
+                                name: message.quotedName ?? '',
+                                text: message.quotedText!,
+                                isMine: mine,
+                              ),
+                              const SizedBox(height: 7),
+                            ],
+                            Text(
+                              message.text,
+                              textDirection: TextDirection.rtl,
+                              style: Ui.body.copyWith(
+                                color: mine ? Ui.white : Ui.ink,
+                                height: 1.65,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            _MessageTime(message: message),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (hasReaction)
+                      Positioned(
+                        bottom: 0,
+                        left: mine ? 9 : null,
+                        right: mine ? null : 9,
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minWidth: 34,
+                            minHeight: 27,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Ui.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: Ui.soft,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Ui.primary.withAlpha(22),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            message.reaction!,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.15,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
-            child: Text(
-              messages[index],
-              style: Ui.body.copyWith(color: Ui.white),
-            ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
 
-class _MessageComposer extends StatelessWidget {
-  const _MessageComposer({
-    required this.controller,
-    required this.onSend,
-  });
+class _MessageTime extends StatelessWidget {
+  const _MessageTime({required this.message});
 
-  final TextEditingController controller;
-  final VoidCallback onSend;
+  final _ChatMessage message;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Ui.sm, Ui.xs, Ui.sm, Ui.sm),
-      child: Row(
-        textDirection: TextDirection.ltr,
-        crossAxisAlignment: CrossAxisAlignment.end,
+    final color = message.isMine ? Ui.white.withAlpha(210) : Ui.muted;
+
+    final style = Ui.note.copyWith(
+      color: color,
+      fontSize: 10,
+      height: 1.3,
+      fontWeight: FontWeight.w400,
+    );
+
+    return Wrap(
+      direction: Axis.horizontal,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      runSpacing: 2,
+      children: [
+        if (message.edited)
+          Text(
+            'ویرایش شد',
+            style: style,
+          ),
+        Text(
+          message.time,
+          textDirection: TextDirection.ltr,
+          style: style,
+        ),
+        if (message.isMine)
+          Icon(
+            Icons.done_all_rounded,
+            size: 15,
+            color: color,
+            textDirection: TextDirection.ltr,
+          ),
+      ],
+    );
+  }
+}
+
+class _QuotedMessage extends StatelessWidget {
+  const _QuotedMessage({
+    required this.name,
+    required this.text,
+    required this.isMine,
+  });
+
+  final String name;
+  final String text;
+  final bool isMine;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+      decoration: BoxDecoration(
+        color: isMine ? Ui.white.withAlpha(40) : Ui.light,
+        borderRadius: BorderRadius.circular(12),
+        border: Border(
+          right: BorderSide(
+            color: isMine ? Ui.white.withAlpha(210) : Ui.ruby,
+            width: 3,
+          ),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconButton(
-            tooltip: 'افزودن عکس',
-            onPressed: () => notice(
-              context,
-              'افزودن عکس در نسخه نمایشی هنوز فعال نیست',
-            ),
-            icon: const Icon(
-              Icons.add_photo_alternate_outlined,
-              color: Ui.primary,
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Ui.label.copyWith(
+              color: isMine ? Ui.white : Ui.primary,
             ),
           ),
-          Ui.across,
-          Expanded(
-            child: TextField(
-              controller: controller,
-              minLines: 1,
-              maxLines: 4,
-              contextMenuBuilder: fieldMenu,
-              textInputAction: TextInputAction.newline,
-              decoration: const InputDecoration(
-                hintText: 'پیامت رو بنویس…',
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: Ui.md,
-                  vertical: Ui.sm,
-                ),
-              ),
-            ),
-          ),
-          Ui.across,
-          IconButton(
-            tooltip: 'ارسال پیام',
-            onPressed: onSend,
-            icon: const Directionality(
-              textDirection: TextDirection.ltr,
-              child: Icon(
-                Icons.send_rounded,
-                color: Ui.primary,
-              ),
+          const SizedBox(height: 3),
+          Text(
+            text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Ui.note.copyWith(
+              color: isMine ? Ui.white.withAlpha(225) : Ui.ink,
+              fontSize: 12,
+              height: 1.55,
             ),
           ),
         ],
@@ -497,159 +1816,778 @@ class _MessageComposer extends StatelessWidget {
   }
 }
 
-class _InviteSheet extends StatefulWidget {
-  const _InviteSheet({
-    required this.inviteCode,
-    required this.onConnected,
-  });
-
-  final String inviteCode;
-  final ValueChanged<String> onConnected;
+class _TypingBubble extends StatelessWidget {
+  const _TypingBubble();
 
   @override
-  State<_InviteSheet> createState() => _InviteSheetState();
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 11,
+        ),
+        decoration: BoxDecoration(
+          color: Ui.white,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(20),
+            topRight: Radius.circular(20),
+            bottomLeft: Radius.circular(20),
+            bottomRight: Radius.circular(6),
+          ),
+          border: Border.all(
+            color: Ui.soft.withAlpha(180),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Ui.primary.withAlpha(15),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'در حال نوشتن…',
+              style: Ui.note.copyWith(
+                color: Ui.muted,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(width: 9),
+            const _TypingDots(),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _InviteSheetState extends State<_InviteSheet> {
-  final _partnerCodeController = TextEditingController();
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+  }
 
   @override
   void dispose() {
-    _partnerCodeController.dispose();
+    _controller.dispose();
     super.dispose();
-  }
-
-  Future<void> _copy(String value, String message) async {
-    await Clipboard.setData(ClipboardData(text: value));
-    if (!mounted) return;
-    notice(context, message);
-  }
-
-  void _connect() {
-    final code = _partnerCodeController.text.trim();
-
-    if (code.isEmpty) {
-      notice(context, 'کد دعوت پارتنرت را وارد کن');
-      return;
-    }
-
-    widget.onConnected(code);
   }
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (index) {
+            final phase = (_controller.value + index / 3) % 1.0;
+            final strength = 1.0 - (phase * 2.0 - 1.0).abs();
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: Material(
-          color: Ui.white,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(20),
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Transform.translate(
+                offset: Offset(0, -2.5 * strength),
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color.lerp(
+                      Ui.blush,
+                      Ui.ruby,
+                      strength,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Shared controls
+// -----------------------------------------------------------------------------
+
+class _GradientButton extends StatelessWidget {
+  const _GradientButton({
+    required this.label,
+    required this.onTap,
+    this.height = 46,
+    this.horizontalPadding = 18,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final double height;
+  final double horizontalPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(16);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: Ui.accent,
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: Ui.primary.withAlpha(36),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              Ui.lg,
-              Ui.lg,
-              Ui.lg,
-              Ui.xl,
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Container(
+            constraints: BoxConstraints(minHeight: height),
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: 7,
             ),
-            child: Directionality(
-              textDirection: TextDirection.rtl,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 4,
-                      decoration: const ShapeDecoration(
-                        color: Ui.soft,
-                        shape: StadiumBorder(),
-                      ),
-                    ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: Ui.button.copyWith(
+                fontSize: height < 40 ? 12.5 : 14,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OutlineButton extends StatelessWidget {
+  const _OutlineButton({
+    required this.label,
+    required this.onTap,
+    this.height = 46,
+    this.horizontalPadding = 18,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final double height;
+  final double horizontalPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(16);
+
+    return Material(
+      color: Ui.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: Ui.soft),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          constraints: BoxConstraints(minHeight: height),
+          padding: EdgeInsets.symmetric(
+            horizontal: horizontalPadding,
+            vertical: 7,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: Ui.button.copyWith(
+              color: Ui.ink,
+              fontSize: height < 40 ? 12.5 : 14,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CardTitle extends StatelessWidget {
+  const _CardTitle({
+    required this.icon,
+    required this.title,
+  });
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(
+          icon,
+          color: Ui.ruby,
+          size: 23,
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(
+            title,
+            style: Ui.title,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ComposerIconButton extends StatelessWidget {
+  const _ComposerIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 38,
+      height: 44,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onTap,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(
+          width: 38,
+          height: 44,
+        ),
+        icon: Icon(
+          icon,
+          color: Ui.ruby,
+          size: 25,
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageMenuItem extends StatelessWidget {
+  const _MessageMenuItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      leading: Icon(
+        icon,
+        color: destructive ? Ui.wine : Ui.ruby,
+        size: 23,
+      ),
+      title: Text(
+        label,
+        style: Ui.body.copyWith(
+          color: destructive ? Ui.wine : Ui.ink,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyAvatar extends StatelessWidget {
+  const _EmptyAvatar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 88,
+      height: 88,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Ui.background,
+            Ui.pink,
+          ],
+        ),
+        border: Border.all(
+          color: Ui.soft,
+          width: 1.3,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Ui.primary.withAlpha(17),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Text(
+        '؟',
+        style: Ui.hero.copyWith(
+          color: Ui.rose,
+          fontSize: 38,
+          height: 1.3,
+        ),
+      ),
+    );
+  }
+}
+
+class _PartnerAvatar extends StatelessWidget {
+  const _PartnerAvatar({
+    required this.size,
+    this.online = false,
+  });
+
+  final double size;
+  final bool online;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Ui.light,
+                    Ui.pink,
+                  ],
+                ),
+                border: Border.all(
+                  color: Ui.soft,
+                  width: 1,
+                ),
+              ),
+              child: Icon(
+                Icons.person_outline_rounded,
+                color: Ui.ruby,
+                size: size * 0.57,
+              ),
+            ),
+          ),
+          if (online)
+            Positioned(
+              right: 0,
+              bottom: 1,
+              child: Container(
+                width: size * 0.27,
+                height: size * 0.27,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF42C886),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Ui.white,
+                    width: 2,
                   ),
-                  Ui.space,
-                  const Text(
-                    'افزودن پارتنر',
-                    style: Ui.heading,
-                    textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Heart-in-bubble illustration
+// -----------------------------------------------------------------------------
+
+class _HeartChatIcon extends StatelessWidget {
+  const _HeartChatIcon({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _HeartBubblePainter(
+                color: Ui.ruby,
+              ),
+            ),
+          ),
+          Positioned(
+            top: size * 0.245,
+            child: Icon(
+              Icons.favorite_rounded,
+              size: size * 0.46,
+              color: Ui.ruby,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeartBubblePainter extends CustomPainter {
+  const _HeartBubblePainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.045
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..isAntiAlias = true;
+
+    final path = Path()
+      ..moveTo(w * 0.49, h * 0.065)
+      ..cubicTo(
+        w * 0.22,
+        h * 0.065,
+        w * 0.055,
+        h * 0.23,
+        w * 0.055,
+        h * 0.47,
+      )
+      ..cubicTo(
+        w * 0.055,
+        h * 0.59,
+        w * 0.085,
+        h * 0.67,
+        w * 0.15,
+        h * 0.74,
+      )
+      ..lineTo(w * 0.095, h * 0.94)
+      ..lineTo(w * 0.29, h * 0.855)
+      ..cubicTo(
+        w * 0.355,
+        h * 0.88,
+        w * 0.415,
+        h * 0.895,
+        w * 0.5,
+        h * 0.895,
+      )
+      ..cubicTo(
+        w * 0.775,
+        h * 0.895,
+        w * 0.945,
+        h * 0.73,
+        w * 0.945,
+        h * 0.47,
+      )
+      ..cubicTo(
+        w * 0.945,
+        h * 0.23,
+        w * 0.775,
+        h * 0.065,
+        w * 0.49,
+        h * 0.065,
+      )
+      ..close();
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeartBubblePainter oldDelegate) {
+    return oldDelegate.color != color;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Soft patterned background
+// -----------------------------------------------------------------------------
+
+class _ChatBackground extends StatelessWidget {
+  const _ChatBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Ui.light.withAlpha(105),
+                      Ui.background,
+                      Ui.white.withAlpha(175),
+                      Ui.background,
+                    ],
+                    stops: const [0, 0.22, 0.65, 1],
                   ),
-                  Ui.space,
-                  const Text(
-                    'کد دعوت من',
-                    style: Ui.title,
-                  ),
-                  Ui.gap,
-                  Panel(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Ui.md,
-                      vertical: Ui.sm,
-                    ),
-                    gradient: Ui.tile,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: SelectableText(
-                              widget.inviteCode,
-                              style: Ui.heading.copyWith(
-                                color: Ui.primary,
-                                letterSpacing: 2,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'کپی کد دعوت',
-                          onPressed: () => _copy(
-                            widget.inviteCode,
-                            'کد دعوت کپی شد',
-                          ),
-                          icon: const Icon(
-                            Icons.copy_rounded,
-                            color: Ui.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Ui.gap,
-                  OutlinedButton.icon(
-                    onPressed: () => _copy(
-                      'کد دعوت من برای اتصال نمایشی: ${widget.inviteCode}',
-                      'متن دعوت نمایشی کپی شد',
-                    ),
-                    icon: const Icon(Icons.link_rounded),
-                    label: const Text('کپی متن دعوت نمایشی'),
-                  ),
-                  Ui.space,
-                  TextField(
-                    controller: _partnerCodeController,
-                    contextMenuBuilder: fieldMenu,
-                    textDirection: TextDirection.ltr,
-                    decoration: const InputDecoration(
-                      labelText: 'کد دعوت پارتنر',
-                      hintText: 'مثلاً ۱۲۳۴۵۶',
-                    ),
-                  ),
-                  Ui.space,
-                  const Text(
-                    'در نسخه واقعی، هر دو نفر باید اتصال را تأیید کنند.',
-                    style: Ui.note,
-                    textAlign: TextAlign.center,
-                  ),
-                  Ui.space,
-                  Pill(
-                    'اتصال به پارتنر',
-                    onTap: _connect,
-                  ),
-                ],
+                ),
+              ),
+              const Positioned(
+                top: 170,
+                left: -85,
+                child: _BackgroundGlow(size: 155),
+              ),
+              const Positioned(
+                bottom: 55,
+                right: -80,
+                child: _BackgroundGlow(size: 160),
+              ),
+              const Positioned(
+                top: 22,
+                left: 77,
+                child: _PatternIcon(
+                  icon: Icons.favorite_border_rounded,
+                  size: 17,
+                  angle: -0.15,
+                ),
+              ),
+              const Positioned(
+                top: 154,
+                right: 18,
+                child: _PatternIcon(
+                  icon: Icons.send_outlined,
+                  size: 32,
+                  angle: -0.55,
+                ),
+              ),
+              const Positioned(
+                top: 185,
+                left: 28,
+                child: _PatternIcon(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  size: 24,
+                  angle: -0.23,
+                ),
+              ),
+              const Positioned(
+                top: 235,
+                right: 108,
+                child: _PatternIcon(
+                  icon: Icons.favorite_rounded,
+                  size: 14,
+                  angle: 0.2,
+                ),
+              ),
+              const Positioned(
+                top: 285,
+                right: 40,
+                child: _PatternDots(),
+              ),
+              const Positioned(
+                top: 314,
+                left: 94,
+                child: _PatternIcon(
+                  icon: Icons.auto_awesome_outlined,
+                  size: 14,
+                  angle: 0.12,
+                ),
+              ),
+              const Positioned(
+                top: 367,
+                left: 16,
+                child: _PatternIcon(
+                  icon: Icons.shopping_bag_outlined,
+                  size: 39,
+                  angle: 0.26,
+                ),
+              ),
+              const Positioned(
+                top: 386,
+                right: 11,
+                child: _PatternIcon(
+                  icon: Icons.location_on_outlined,
+                  size: 32,
+                  angle: 0.14,
+                ),
+              ),
+              const Positioned(
+                bottom: 222,
+                left: 35,
+                child: _PatternIcon(
+                  icon: Icons.favorite_rounded,
+                  size: 11,
+                  angle: -0.16,
+                ),
+              ),
+              const Positioned(
+                bottom: 169,
+                right: 28,
+                child: _PatternDots(),
+              ),
+              const Positioned(
+                bottom: 103,
+                right: 95,
+                child: _PatternIcon(
+                  icon: Icons.favorite_border_rounded,
+                  size: 16,
+                  angle: 0.21,
+                ),
+              ),
+              const Positioned(
+                bottom: 69,
+                left: 41,
+                child: _PatternIcon(
+                  icon: Icons.card_giftcard_outlined,
+                  size: 33,
+                  angle: 0.17,
+                ),
+              ),
+              const Positioned(
+                bottom: 29,
+                right: 22,
+                child: _PatternIcon(
+                  icon: Icons.favorite_rounded,
+                  size: 12,
+                  angle: -0.18,
+                ),
+              ),
+              const Positioned(
+                top: 78,
+                right: 31,
+                child: _PatternDots(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BackgroundGlow extends StatelessWidget {
+  const _BackgroundGlow({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [
+            Ui.blush.withAlpha(65),
+            Ui.pink.withAlpha(35),
+            Ui.pink.withAlpha(0),
+          ],
+          stops: const [0, 0.55, 1],
+        ),
+      ),
+    );
+  }
+}
+
+class _PatternIcon extends StatelessWidget {
+  const _PatternIcon({
+    required this.icon,
+    required this.size,
+    required this.angle,
+  });
+
+  final IconData icon;
+  final double size;
+  final double angle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: angle,
+      child: Icon(
+        icon,
+        size: size,
+        color: Ui.blush.withAlpha(74),
+        textDirection: TextDirection.ltr,
+      ),
+    );
+  }
+}
+
+class _PatternDots extends StatelessWidget {
+  const _PatternDots();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 23,
+      height: 23,
+      child: Wrap(
+        spacing: 5,
+        runSpacing: 5,
+        children: List.generate(
+          9,
+          (index) => Container(
+            width: 3,
+            height: 3,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Ui.blush.withAlpha(
+                index.isEven ? 78 : 46,
               ),
             ),
           ),
