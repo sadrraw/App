@@ -1556,7 +1556,6 @@ class _ChatMessage {
     this.quotedText,
     this.quotedName,
     this.reaction,
-    this.edited = false,
   });
 
   final int id;
@@ -1567,7 +1566,7 @@ class _ChatMessage {
   final String? quotedName;
 
   String? reaction;
-  bool edited;
+  bool edited = false;
 }
 
 class _RelationshipFeature {
