@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-
-import '../widgets/bottom_nav_bar.dart';
-import '../widgets/section_page.dart';
+import '../theme.dart';
 
 class ShopPage extends StatefulWidget {
   const ShopPage({super.key, required this.onHome});
+
   final VoidCallback onHome;
 
   @override
@@ -12,41 +11,1458 @@ class ShopPage extends StatefulWidget {
 }
 
 class _ShopPageState extends State<ShopPage> {
-  static const _gifts = [
-    (Icons.local_florist_outlined, 'دسته‌گل رز', 'گل و گیاه', '۴۸۰٬۰۰۰',
-      'چند شاخه رز صورتی برای یک غافلگیری بی‌مناسبت.'),
-    (Icons.menu_book_rounded, 'کتاب شعر', 'فرهنگ و هنر', '۲۴۰٬۰۰۰',
-      'شعر دلخواهت را نشانه بگذار و کنارش یادداشتی بنویس.'),
-    (Icons.water_drop_outlined, 'عطر بهارنارنج', 'عطر و رایحه', '۱٬۳۵۰٬۰۰۰',
-      'رایحه‌ای ملایم برای کسی که عطر مرکبات دوست دارد.'),
-    (Icons.card_giftcard_rounded, 'جعبه شکلات', 'خوراکی', '۳۶۰٬۰۰۰',
-      'ترکیبی از شکلات تلخ و شیری برای عصرانهٔ دونفره.'),
-    (Icons.spa_outlined, 'گلدان کوچک', 'گل و گیاه', '۱۸۵٬۰۰۰',
-      'یک ساکولنت کوچک برای گوشهٔ میز کارش.'),
-    (Icons.local_fire_department_outlined, 'شمع دست‌ساز', 'خانه و دکور', '۲۲۰٬۰۰۰',
-      'نور گرم و بوی وانیل برای یک شب آرام.'),
-  ];
-  final _saved = <String>{};
+  int _selectedCategory = 0;
+  final Set<String> _favorites = <String>{};
+
+  List<_Product> get _filteredProducts {
+    if (_selectedCategory == 0) {
+      return _products;
+    }
+
+    final category = _categories[_selectedCategory].name;
+
+    return _products
+        .where((product) => product.category == category)
+        .toList();
+  }
+
+  void _toggleFavorite(_Product product) {
+    setState(() {
+      if (_favorites.contains(product.id)) {
+        _favorites.remove(product.id);
+      } else {
+        _favorites.add(product.id);
+      }
+    });
+  }
+
+  void _openProduct(_Product product) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => _ProductDetailPage(
+          product: product,
+          isFavorite: _favorites.contains(product.id),
+          onFavoriteChanged: (value) {
+            if (!mounted) return;
+
+            setState(() {
+              if (value) {
+                _favorites.add(product.id);
+              } else {
+                _favorites.remove(product.id);
+              }
+            });
+          },
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SectionPage(
-      section: Section.shop,
-      onHome: widget.onHome,
-      children: [
-        for (final gift in _gifts)
-          IdeaCard(
-            icon: gift.$1, name: gift.$2, detail: gift.$3,
-            price: gift.$4, description: gift.$5,
-            saved: _saved.contains(gift.$2),
-            onToggle: () => setState(() {
-              if (!_saved.add(gift.$2)) _saved.remove(gift.$2);
-            }),
-            action: Pill('رفتن به فروشگاه', onTap: () {
-              notice(context, 'فروشگاه واقعی به‌زودی وصل می‌شود');
-            }),
+    final products = _filteredProducts;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: ColoredBox(
+        color: Ui.background,
+        child: Stack(
+          children: [
+            const Positioned.fill(
+              child: _ShopBackground(),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  const _ShopHeader(),
+                  _CategoryRow(
+                    selectedIndex: _selectedCategory,
+                    onSelected: (index) {
+                      if (_selectedCategory == index) return;
+
+                      setState(() {
+                        _selectedCategory = index;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: products.isEmpty
+                        ? _EmptyCategory(
+                            category: _categories[_selectedCategory],
+                          )
+                        : ListView.separated(
+                            key: ValueKey<int>(_selectedCategory),
+                            physics: const BouncingScrollPhysics(
+                              parent: AlwaysScrollableScrollPhysics(),
+                            ),
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              2,
+                              16,
+                              124 + MediaQuery.of(context).padding.bottom,
+                            ),
+                            itemCount: products.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              final product = products[index];
+
+                              return _ProductCard(
+                                product: product,
+                                isFavorite:
+                                    _favorites.contains(product.id),
+                                onTap: () => _openProduct(product),
+                                onFavoriteTap: () =>
+                                    _toggleFavorite(product),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ShopHeader extends StatelessWidget {
+  const _ShopHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Ui.light,
+                      ),
+                    ),
+                    Icon(
+                      Icons.card_giftcard_outlined,
+                      size: 31,
+                      color: Ui.ruby,
+                    ),
+                    Positioned(
+                      top: 1,
+                      right: 0,
+                      child: Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 12,
+                        color: Ui.rose,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                'چی بخرم',
+                style: Ui.hero,
+              ),
+            ],
           ),
+          const SizedBox(height: 7),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const _SubtitleDecoration(),
+              const SizedBox(width: 9),
+              Flexible(
+                child: Text(
+                  'برای هر مناسبت، یک هدیه‌ی خوب پیدا کن',
+                  textAlign: TextAlign.center,
+                  style: Ui.note.copyWith(
+                    height: 1.7,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              const _SubtitleDecoration(),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SubtitleDecoration extends StatelessWidget {
+  const _SubtitleDecoration();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 4,
+          height: 4,
+          decoration: BoxDecoration(
+            color: Ui.blush,
+            shape: BoxShape.circle,
+          ),
+        ),
+        Container(
+          width: 17,
+          height: 1,
+          color: Ui.soft,
+        ),
+        Container(
+          width: 4,
+          height: 4,
+          decoration: BoxDecoration(
+            color: Ui.blush,
+            shape: BoxShape.circle,
+          ),
+        ),
       ],
     );
   }
 }
+
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 5),
+      child: Row(
+        children: List.generate(
+          _categories.length,
+          (index) {
+            final category = _categories[index];
+
+            return Padding(
+              padding: EdgeInsetsDirectional.only(
+                end: index == _categories.length - 1 ? 0 : 8,
+              ),
+              child: _CategoryChip(
+                category: category,
+                selected: selectedIndex == index,
+                onTap: () => onSelected(index),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.category,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _ShopCategory category;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(18);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        constraints: const BoxConstraints(
+          minWidth: 62,
+          minHeight: 72,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? Ui.primary : Ui.white,
+          gradient: selected ? Ui.accent : null,
+          borderRadius: radius,
+          border: Border.all(
+            color: selected ? Ui.primary : Ui.stroke,
+            width: 1,
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: Ui.primary.withAlpha(40),
+                    blurRadius: 12,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: Ui.soft.withAlpha(45),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            splashColor: Ui.rose.withAlpha(45),
+            highlightColor: Ui.soft.withAlpha(35),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    category.icon,
+                    size: 23,
+                    color: selected ? Ui.white : Ui.ruby,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    category.name,
+                    maxLines: 1,
+                    style: Ui.label.copyWith(
+                      color: selected ? Ui.white : Ui.ink,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProductCard extends StatelessWidget {
+  const _ProductCard({
+    required this.product,
+    required this.isFavorite,
+    required this.onTap,
+    required this.onFavoriteTap,
+  });
+
+  final _Product product;
+  final bool isFavorite;
+  final VoidCallback onTap;
+  final VoidCallback onFavoriteTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(24);
+
+    return DecoratedBox(
+      decoration: Ui.panel(),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          splashColor: Ui.soft.withAlpha(65),
+          highlightColor: Ui.light.withAlpha(100),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final imageWidth = (constraints.maxWidth * 0.37)
+                  .clamp(100.0, 136.0)
+                  .toDouble();
+
+              return Stack(
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: 132,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        right: 14,
+                        left: imageWidth + 12,
+                        top: 10,
+                        bottom: 11,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _OccasionBadge(
+                              text: product.occasion,
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              product.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Ui.title.copyWith(
+                                height: 1.5,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              product.shortDescription,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Ui.note.copyWith(
+                                height: 1.6,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            _PricePill(
+                              price: product.price,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 1,
+                    bottom: 1,
+                    left: 1,
+                    width: imageWidth,
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(23),
+                        bottomLeft: Radius.circular(23),
+                        topRight: Radius.circular(16),
+                        bottomRight: Radius.circular(16),
+                      ),
+                      child: Hero(
+                        tag: 'shop-product-${product.id}',
+                        child: _ProductImage(
+                          product: product,
+                          fallbackSize: 39,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 5,
+                    top: 5,
+                    child: _FavoriteButton(
+                      isFavorite: isFavorite,
+                      onTap: onFavoriteTap,
+                      compact: true,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProductImage extends StatelessWidget {
+  const _ProductImage({
+    required this.product,
+    required this.fallbackSize,
+  });
+
+  final _Product product;
+  final double fallbackSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      product.image,
+      width: double.infinity,
+      height: double.infinity,
+      fit: BoxFit.cover,
+      alignment: Alignment.center,
+      filterQuality: FilterQuality.medium,
+      semanticLabel: product.name,
+      errorBuilder: (context, error, stackTrace) {
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                Ui.pearl,
+                Ui.light,
+                Ui.pink,
+              ],
+            ),
+          ),
+          child: Center(
+            child: Icon(
+              product.icon,
+              color: Ui.rose,
+              size: fallbackSize,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _OccasionBadge extends StatelessWidget {
+  const _OccasionBadge({
+    required this.text,
+  });
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 9,
+        vertical: 3,
+      ),
+      decoration: BoxDecoration(
+        color: Ui.light,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            text,
+            style: Ui.label.copyWith(
+              color: Ui.wine,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(
+            Icons.auto_awesome_rounded,
+            size: 12,
+            color: Ui.ruby,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PricePill extends StatelessWidget {
+  const _PricePill({
+    required this.price,
+  });
+
+  final String price;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 5,
+      ),
+      decoration: BoxDecoration(
+        color: Ui.pink,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Text(
+        price,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Ui.action.copyWith(
+          color: Ui.primary,
+          height: 1.5,
+        ),
+      ),
+    );
+  }
+}
+
+class _FavoriteButton extends StatelessWidget {
+  const _FavoriteButton({
+    required this.isFavorite,
+    required this.onTap,
+    this.compact = false,
+  });
+
+  final bool isFavorite;
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final diameter = compact ? 32.0 : 42.0;
+    final iconSize = compact ? 19.0 : 23.0;
+
+    return Semantics(
+      button: true,
+      toggled: isFavorite,
+      label: isFavorite
+          ? 'حذف از علاقه‌مندی‌ها'
+          : 'افزودن به علاقه‌مندی‌ها',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: compact ? 40 : 48,
+          height: compact ? 40 : 48,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: diameter,
+              height: diameter,
+              decoration: BoxDecoration(
+                color: isFavorite ? Ui.light : Ui.white,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isFavorite ? Ui.soft : Ui.stroke,
+                  width: 0.8,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Ui.ink.withAlpha(17),
+                    blurRadius: 9,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  transitionBuilder: (child, animation) {
+                    return ScaleTransition(
+                      scale: animation,
+                      child: child,
+                    );
+                  },
+                  child: Icon(
+                    isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    key: ValueKey<bool>(isFavorite),
+                    size: iconSize,
+                    color: isFavorite ? Ui.primary : Ui.ruby,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyCategory extends StatelessWidget {
+  const _EmptyCategory({
+    required this.category,
+  });
+
+  final _ShopCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: Ui.light,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Ui.soft,
+                ),
+              ),
+              child: Icon(
+                category.icon,
+                size: 38,
+                color: Ui.ruby,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'هنوز محصولی در این دسته نیست',
+              textAlign: TextAlign.center,
+              style: Ui.body.copyWith(
+                color: Ui.muted,
+                height: 1.8,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProductDetailPage extends StatefulWidget {
+  const _ProductDetailPage({
+    required this.product,
+    required this.isFavorite,
+    required this.onFavoriteChanged,
+  });
+
+  final _Product product;
+  final bool isFavorite;
+  final ValueChanged<bool> onFavoriteChanged;
+
+  @override
+  State<_ProductDetailPage> createState() => _ProductDetailPageState();
+}
+
+class _ProductDetailPageState extends State<_ProductDetailPage> {
+  late bool _isFavorite;
+
+  @override
+  void initState() {
+    super.initState();
+    _isFavorite = widget.isFavorite;
+  }
+
+  void _toggleFavorite() {
+    setState(() {
+      _isFavorite = !_isFavorite;
+    });
+
+    widget.onFavoriteChanged(_isFavorite);
+  }
+
+  void _showMessage(String message) {
+    final messenger = ScaffoldMessenger.of(context);
+
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          textDirection: TextDirection.rtl,
+          textAlign: TextAlign.center,
+          style: Ui.body.copyWith(
+            color: Ui.white,
+          ),
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Ui.ink,
+        elevation: 2,
+        duration: const Duration(seconds: 2),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final product = widget.product;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: Ui.background,
+        body: Stack(
+          children: [
+            const Positioned.fill(
+              child: _ShopBackground(),
+            ),
+            SafeArea(
+              bottom: false,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _DetailPhoto(
+                      product: product,
+                      isFavorite: _isFavorite,
+                      onFavoriteTap: _toggleFavorite,
+                      onBack: () => Navigator.of(context).pop(),
+                      onShare: () => _showMessage('به‌زودی'),
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+                      decoration: Ui.panel(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _OccasionBadge(
+                            text: product.occasion,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            product.name,
+                            style: Ui.heading.copyWith(
+                              height: 1.6,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 15,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Ui.light,
+                              borderRadius: BorderRadius.circular(30),
+                            ),
+                            child: Text(
+                              product.price,
+                              style: Ui.heading.copyWith(
+                                color: Ui.primary,
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: Ui.stroke,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            product.fullDescription,
+                            textAlign: TextAlign.start,
+                            style: Ui.body.copyWith(
+                              height: 2,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: Ui.light,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.storefront_outlined,
+                                  size: 21,
+                                  color: Ui.ruby,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  product.seller,
+                                  style: Ui.title.copyWith(
+                                    fontSize: 14,
+                                    height: 1.6,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: _StoreButton(
+          onTap: () => _showMessage(
+            'لینک فروشنده به‌زودی وصل می‌شود',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailPhoto extends StatelessWidget {
+  const _DetailPhoto({
+    required this.product,
+    required this.isFavorite,
+    required this.onFavoriteTap,
+    required this.onBack,
+    required this.onShare,
+  });
+
+  final _Product product;
+  final bool isFavorite;
+  final VoidCallback onFavoriteTap;
+  final VoidCallback onBack;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      height: 320,
+      decoration: Ui.panel(),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(1),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(23),
+              child: Hero(
+                tag: 'shop-product-${product.id}',
+                child: _ProductImage(
+                  product: product,
+                  fallbackSize: 76,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 10,
+            right: 10,
+            child: _PhotoActionButton(
+              label: 'بازگشت',
+              onTap: onBack,
+              child: RotatedBox(
+                quarterTurns: 2,
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  textDirection: TextDirection.ltr,
+                  color: Ui.ink,
+                  size: 23,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 10,
+            left: 10,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _FavoriteButton(
+                  isFavorite: isFavorite,
+                  onTap: onFavoriteTap,
+                ),
+                const SizedBox(height: 5),
+                _PhotoActionButton(
+                  label: 'اشتراک‌گذاری',
+                  onTap: onShare,
+                  child: Icon(
+                    Icons.share_outlined,
+                    color: Ui.ruby,
+                    size: 21,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoActionButton extends StatelessWidget {
+  const _PhotoActionButton({
+    required this.label,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: Ui.white,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Ui.stroke,
+                width: 0.8,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Ui.ink.withAlpha(17),
+                  blurRadius: 9,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                onTap: onTap,
+                customBorder: const CircleBorder(),
+                splashColor: Ui.soft.withAlpha(90),
+                child: Center(
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StoreButton extends StatelessWidget {
+  const _StoreButton({
+    required this.onTap,
+  });
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(16);
+
+    return ColoredBox(
+      color: Ui.background,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+          child: Container(
+            width: double.infinity,
+            height: 54,
+            decoration: BoxDecoration(
+              gradient: Ui.accent,
+              borderRadius: radius,
+              boxShadow: [
+                BoxShadow(
+                  color: Ui.primary.withAlpha(45),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: radius,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: radius,
+                splashColor: Ui.white.withAlpha(45),
+                highlightColor: Ui.white.withAlpha(20),
+                child: Center(
+                  child: Text(
+                    'رفتن به فروشگاه',
+                    style: Ui.button,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShopBackground extends StatelessWidget {
+  const _ShopBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Ui.background,
+                Ui.white,
+                Ui.background,
+              ],
+              stops: const [0, 0.48, 1],
+            ),
+          ),
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              Positioned(
+                top: 51,
+                right: 28,
+                child: _PatternIcon(
+                  icon: Icons.favorite_border_rounded,
+                  size: 17,
+                  color: Ui.soft.withAlpha(125),
+                  angle: -0.17,
+                ),
+              ),
+              Positioned(
+                top: 31,
+                left: 42,
+                child: _PatternIcon(
+                  icon: Icons.auto_awesome_rounded,
+                  size: 13,
+                  color: Ui.blush.withAlpha(110),
+                ),
+              ),
+              Positioned(
+                top: 99,
+                left: 16,
+                child: _PatternIcon(
+                  icon: Icons.favorite_border_rounded,
+                  size: 12,
+                  color: Ui.soft.withAlpha(120),
+                  angle: 0.23,
+                ),
+              ),
+              Positioned(
+                top: 195,
+                right: -12,
+                child: _PatternIcon(
+                  icon: Icons.favorite_border_rounded,
+                  size: 46,
+                  color: Ui.soft.withAlpha(55),
+                  angle: 0.27,
+                ),
+              ),
+              Positioned(
+                top: 270,
+                left: 5,
+                child: _PatternIcon(
+                  icon: Icons.auto_awesome_rounded,
+                  size: 13,
+                  color: Ui.blush.withAlpha(105),
+                ),
+              ),
+              Positioned(
+                top: 420,
+                right: 5,
+                child: _PatternIcon(
+                  icon: Icons.auto_awesome_rounded,
+                  size: 11,
+                  color: Ui.blush.withAlpha(100),
+                ),
+              ),
+              Positioned(
+                bottom: 155,
+                left: -8,
+                child: _PatternIcon(
+                  icon: Icons.favorite_border_rounded,
+                  size: 34,
+                  color: Ui.soft.withAlpha(65),
+                  angle: -0.26,
+                ),
+              ),
+              Positioned(
+                bottom: 85,
+                right: 16,
+                child: _PatternIcon(
+                  icon: Icons.card_giftcard_outlined,
+                  size: 21,
+                  color: Ui.soft.withAlpha(85),
+                  angle: 0.12,
+                ),
+              ),
+              Positioned(
+                bottom: 42,
+                left: 35,
+                child: _PatternIcon(
+                  icon: Icons.auto_awesome_rounded,
+                  size: 14,
+                  color: Ui.blush.withAlpha(100),
+                ),
+              ),
+              const Positioned(
+                top: 22,
+                right: 72,
+                child: _PatternDot(size: 3),
+              ),
+              const Positioned(
+                top: 77,
+                left: 30,
+                child: _PatternDot(size: 5),
+              ),
+              const Positioned(
+                top: 145,
+                right: 12,
+                child: _PatternDot(size: 4),
+              ),
+              const Positioned(
+                top: 340,
+                left: 7,
+                child: _PatternDot(size: 5),
+              ),
+              const Positioned(
+                bottom: 240,
+                right: 8,
+                child: _PatternDot(size: 4),
+              ),
+              const Positioned(
+                bottom: 110,
+                left: 12,
+                child: _PatternDot(size: 4),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PatternIcon extends StatelessWidget {
+  const _PatternIcon({
+    required this.icon,
+    required this.size,
+    required this.color,
+    this.angle = 0,
+  });
+
+  final IconData icon;
+  final double size;
+  final Color color;
+  final double angle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: angle,
+      child: Icon(
+        icon,
+        size: size,
+        color: color,
+      ),
+    );
+  }
+}
+
+class _PatternDot extends StatelessWidget {
+  const _PatternDot({
+    required this.size,
+  });
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Ui.blush.withAlpha(95),
+      ),
+    );
+  }
+}
+
+class _ShopCategory {
+  const _ShopCategory({
+    required this.name,
+    required this.icon,
+  });
+
+  final String name;
+  final IconData icon;
+}
+
+const List<_ShopCategory> _categories = [
+  _ShopCategory(
+    name: 'همه',
+    icon: Icons.grid_view_rounded,
+  ),
+  _ShopCategory(
+    name: 'گل',
+    icon: Icons.local_florist_outlined,
+  ),
+  _ShopCategory(
+    name: 'عطر',
+    icon: Icons.water_drop_outlined,
+  ),
+  _ShopCategory(
+    name: 'اکسسوری',
+    icon: Icons.diamond_outlined,
+  ),
+  _ShopCategory(
+    name: 'ساعت',
+    icon: Icons.watch_outlined,
+  ),
+  _ShopCategory(
+    name: 'عینک آفتابی',
+    icon: Icons.wb_sunny_outlined,
+  ),
+  _ShopCategory(
+    name: 'کیف و کفش',
+    icon: Icons.shopping_bag_outlined,
+  ),
+  _ShopCategory(
+    name: 'لباس',
+    icon: Icons.checkroom_outlined,
+  ),
+  _ShopCategory(
+    name: 'لوازم آرایشی',
+    icon: Icons.brush_outlined,
+  ),
+  _ShopCategory(
+    name: 'عروسک',
+    icon: Icons.toys_outlined,
+  ),
+  _ShopCategory(
+    name: 'خوراکی',
+    icon: Icons.cake_outlined,
+  ),
+  _ShopCategory(
+    name: 'خانه و دکوری',
+    icon: Icons.chair_outlined,
+  ),
+  _ShopCategory(
+    name: 'گجت و تکنولوژی',
+    icon: Icons.headphones_outlined,
+  ),
+  _ShopCategory(
+    name: 'پک کادویی',
+    icon: Icons.card_giftcard_outlined,
+  ),
+  _ShopCategory(
+    name: 'هدیه خاص',
+    icon: Icons.auto_awesome_outlined,
+  ),
+  _ShopCategory(
+    name: 'سایر',
+    icon: Icons.more_horiz_rounded,
+  ),
+];
+
+class _Product {
+  const _Product({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.occasion,
+    required this.price,
+    required this.image,
+    required this.seller,
+    required this.shortDescription,
+    required this.fullDescription,
+    required this.icon,
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final String occasion;
+  final String price;
+  final String image;
+  final String seller;
+  final String shortDescription;
+  final String fullDescription;
+  final IconData icon;
+}
+
+const List<_Product> _products = [
+  _Product(
+    id: 'flower',
+    name: 'باکس گل رز صورتی',
+    category: 'گل',
+    occasion: 'ولنتاین',
+    price: '۴۸۰٬۰۰۰ تومان',
+    image: 'assets/images/product_flower.webp',
+    seller: 'گل‌فروشی رز',
+    shortDescription:
+        'باکس رز صورتی با روبان، برای یک غافلگیری عاشقانه.',
+    fullDescription:
+        'رزهای صورتی تازه را با عشق و دقت کنار هم می‌چینیم و با یک روبان ظریف تزئین می‌کنیم. '
+        'ترکیب رنگ‌های ملایم این باکس، حس لطیف و عاشقانه‌ای دارد. '
+        'برای وقتی که می‌خواهید بدون گفتن حتی یک کلمه، به او بگویید چقدر دوستش دارید.',
+    icon: Icons.local_florist_outlined,
+  ),
+  _Product(
+    id: 'teddy',
+    name: 'عروسک خرسی بزرگ',
+    category: 'عروسک',
+    occasion: 'تولد',
+    price: '۶۵۰٬۰۰۰ تومان',
+    image: 'assets/images/product_teddy.webp',
+    seller: 'مغازه‌ی کادویی ماه',
+    shortDescription:
+        'خرس پولیشی نرم با قلب صورتی، هدیه‌ای که بغلش می‌کنند.',
+    fullDescription:
+        'این خرس بزرگ و دوست‌داشتنی با پارچه‌ی پولیشی نرم و یک قلب صورتی آماده‌ی بغل کردن است. '
+        'چهره‌ی شیرین و بافت لطیفش لبخند را به لب می‌آورد. '
+        'یک هدیه‌ی بامزه برای تولد کسی که دوست دارید همیشه یاد شما بیفتد.',
+    icon: Icons.toys_outlined,
+  ),
+  _Product(
+    id: 'perfume',
+    name: 'عطر زنانه‌ی ملایم',
+    category: 'عطر',
+    occasion: 'سالگرد',
+    price: '۱٬۳۵۰٬۰۰۰ تومان',
+    image: 'assets/images/product_perfume.webp',
+    seller: 'عطر و ادکلن بهار',
+    shortDescription: 'رایحه‌ای ملایم و ماندگار برای هر روز.',
+    fullDescription:
+        'اگر به دنبال عطری لطیف و دلنشین هستید، این رایحه را برایتان انتخاب کرده‌ایم. '
+        'ترکیب ملایم نت‌های گلی، حس تازگی و آرامش را در طول روز همراهتان می‌کند. '
+        'هدیه‌ای برای سالگردتان که با هر بار استفاده، خاطره‌ای شیرین را زنده می‌کند.',
+    icon: Icons.water_drop_outlined,
+  ),
+  _Product(
+    id: 'necklace',
+    name: 'گردنبند قلب طلایی',
+    category: 'اکسسوری',
+    occasion: 'سالگرد',
+    price: '۹۸۰٬۰۰۰ تومان',
+    image: 'assets/images/product_necklace.webp',
+    seller: 'اکسسوری لاله',
+    shortDescription:
+        'پلاک قلب ظریف با زنجیر باریک، ساده و شیک.',
+    fullDescription:
+        'این گردنبند با پلاک قلب طلایی‌رنگ و زنجیر باریکش برای دوستداران زیورآلات ظریف طراحی شده است. '
+        'ظاهر ساده و شیک آن به‌راحتی با استایل روزمره و لباس‌های مهمانی هماهنگ می‌شود. '
+        'یادگاری کوچکی از یک عشق بزرگ، برای کسی که همیشه در قلب شماست.',
+    icon: Icons.diamond_outlined,
+  ),
+];
