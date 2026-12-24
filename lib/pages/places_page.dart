@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../widgets/photo_viewer.dart';
 
 class PlacesPage extends StatefulWidget {
   const PlacesPage({super.key, required this.onHome});
@@ -45,6 +46,7 @@ class _PlacesPageState extends State<PlacesPage> {
       distance: '۲٫۴ کیلومتر',
       image: 'assets/images/place_restaurant.webp',
       icon: Icons.restaurant_outlined,
+      isLavikPick: true,
     ),
     _Place(
       name: 'سینما لاله',
@@ -65,6 +67,7 @@ class _PlacesPageState extends State<PlacesPage> {
       distance: '۴٫۵ کیلومتر',
       image: 'assets/images/place_flower.webp',
       icon: Icons.local_florist_outlined,
+      isLavikPick: true,
     ),
   ];
 
@@ -201,9 +204,17 @@ class _PlacesPageState extends State<PlacesPage> {
 
   Widget _buildList() {
     final category = _categories[_selectedCategory].$1;
-    final visiblePlaces = _selectedCategory == 0
-        ? _places
+    final filtered = _selectedCategory == 0
+        ? List<_Place>.of(_places)
         : _places.where((place) => place.category == category).toList();
+    // «پیشنهاد لاویک» paid boost first; nearest order kept otherwise.
+    final indexed = filtered.asMap().entries.toList()
+      ..sort((a, b) {
+        final boost =
+            (b.value.isLavikPick ? 1 : 0) - (a.value.isLavikPick ? 1 : 0);
+        return boost != 0 ? boost : a.key.compareTo(b.key);
+      });
+    final visiblePlaces = indexed.map((e) => e.value).toList();
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -298,6 +309,7 @@ class _Place {
     required this.distance,
     required this.image,
     required this.icon,
+    this.isLavikPick = false,
   });
 
   final String name;
@@ -308,6 +320,8 @@ class _Place {
   final String distance;
   final String image;
   final IconData icon;
+  // «پیشنهاد لاویک» paid boost badge; badged places list first.
+  final bool isLavikPick;
 }
 
 class _PlacesHeader extends StatelessWidget {
@@ -534,6 +548,36 @@ class _MapButton extends StatelessWidget {
   }
 }
 
+class _LavikBadge extends StatelessWidget {
+  const _LavikBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        gradient: Ui.accent,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.auto_awesome_rounded, size: 12, color: Ui.white),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              'پیشنهاد لاویک',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Ui.label.copyWith(color: Ui.white, height: 1.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PlaceCard extends StatelessWidget {
   const _PlaceCard({
     super.key,
@@ -593,6 +637,13 @@ class _PlaceCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      if (place.isLavikPick) ...[
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: _LavikBadge(),
+                        ),
+                        const SizedBox(height: 5),
+                      ],
                       Row(
                         children: [
                           Expanded(
@@ -1090,7 +1141,7 @@ class _PlaceDetailPageState extends State<_PlaceDetailPage> {
   }
 }
 
-class _DetailPhotoHeader extends StatelessWidget {
+class _DetailPhotoHeader extends StatefulWidget {
   const _DetailPhotoHeader({
     required this.place,
     required this.saved,
@@ -1106,7 +1157,24 @@ class _DetailPhotoHeader extends StatelessWidget {
   final VoidCallback onShare;
 
   @override
+  State<_DetailPhotoHeader> createState() => _DetailPhotoHeaderState();
+}
+
+class _DetailPhotoHeaderState extends State<_DetailPhotoHeader> {
+  int _page = 0;
+
+  // Demo gallery until business photos connect: own photo first.
+  List<String> get _images => <String>{
+        widget.place.image,
+        'assets/images/place_cafe.webp',
+        'assets/images/place_restaurant.webp',
+        'assets/images/place_flower.webp',
+      }.take(3).toList();
+
+  @override
   Widget build(BuildContext context) {
+    final place = widget.place;
+    final images = _images;
     return SizedBox(
       height: 260,
       child: ClipRRect(
@@ -1116,34 +1184,71 @@ class _DetailPhotoHeader extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              place.image,
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
-              filterQuality: FilterQuality.medium,
-              excludeFromSemantics: true,
-              errorBuilder: (context, error, stackTrace) {
-                return DecoratedBox(
-                  decoration: const BoxDecoration(
-                    gradient: Ui.tile,
-                  ),
-                  child: Center(
-                    child: Icon(
-                      place.icon,
-                      color: Ui.ruby,
-                      size: 58,
-                    ),
-                  ),
-                );
-              },
+            PageView.builder(
+              key: const ValueKey<String>('place-gallery'),
+              itemCount: images.length,
+              onPageChanged: (index) => setState(() => _page = index),
+              itemBuilder: (context, index) => GestureDetector(
+                key: ValueKey<String>('place-photo-$index'),
+                onTap: () => showPhotoViewer(
+                  context,
+                  images: images,
+                  initialIndex: index,
+                  fallbackIcon: place.icon,
+                ),
+                child: Image.asset(
+                  images[index],
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  filterQuality: FilterQuality.medium,
+                  excludeFromSemantics: true,
+                  errorBuilder: (context, error, stackTrace) {
+                    return DecoratedBox(
+                      decoration: const BoxDecoration(
+                        gradient: Ui.tile,
+                      ),
+                      child: Center(
+                        child: Icon(
+                          place.icon,
+                          color: Ui.ruby,
+                          size: 58,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
+            if (images.length > 1)
+              Positioned(
+                bottom: 12,
+                left: 0,
+                right: 0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(images.length, (index) {
+                    final active = index == _page;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: active ? 18 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: active ? Ui.primary : Ui.white.withAlpha(200),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Ui.soft, width: 0.6),
+                      ),
+                    );
+                  }),
+                ),
+              ),
             Positioned(
               top: 14,
               right: 14,
               child: _PhotoActionButton(
                 semanticLabel: 'بازگشت',
                 icon: Icons.arrow_forward_rounded,
-                onTap: onBack,
+                onTap: widget.onBack,
               ),
             ),
             Positioned(
@@ -1155,18 +1260,18 @@ class _DetailPhotoHeader extends StatelessWidget {
                   _PhotoActionButton(
                     semanticLabel: 'اشتراک‌گذاری',
                     icon: Icons.share_outlined,
-                    onTap: onShare,
+                    onTap: widget.onShare,
                   ),
                   const SizedBox(width: 8),
                   _PhotoActionButton(
-                    semanticLabel: saved
+                    semanticLabel: widget.saved
                         ? 'حذف از علاقه‌مندی‌ها'
                         : 'افزودن به علاقه‌مندی‌ها',
-                    icon: saved
+                    icon: widget.saved
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded,
-                    iconColor: saved ? Ui.primary : Ui.ruby,
-                    onTap: onFavourite,
+                    iconColor: widget.saved ? Ui.primary : Ui.ruby,
+                    onTap: widget.onFavourite,
                   ),
                 ],
             ),
@@ -1233,6 +1338,13 @@ class _DetailIdentity extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (place.isLavikPick) ...[
+          const Align(
+            alignment: Alignment.centerRight,
+            child: _LavikBadge(),
+          ),
+          const SizedBox(height: 8),
+        ],
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

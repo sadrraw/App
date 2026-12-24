@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import '../widgets/photo_viewer.dart';
 
 class ShopPage extends StatefulWidget {
   const ShopPage({super.key, required this.onHome, required this.onAsk});
@@ -17,13 +18,18 @@ class _ShopPageState extends State<ShopPage> {
   _Product? _openProductDetail;
 
   List<_Product> get _filteredProducts {
-    if (_selectedCategory == 0) {
-      return _products;
-    }
-
     final category = _categories[_selectedCategory].name;
-
-    return _products.where((product) => product.category == category).toList();
+    final filtered = _selectedCategory == 0
+        ? List<_Product>.of(_products)
+        : _products.where((product) => product.category == category).toList();
+    // «پیشنهاد لاویک» paid boost: badged products first, order kept otherwise.
+    final indexed = filtered.asMap().entries.toList()
+      ..sort((a, b) {
+        final boost = (b.value.isLavikPick ? 1 : 0) -
+            (a.value.isLavikPick ? 1 : 0);
+        return boost != 0 ? boost : a.key.compareTo(b.key);
+      });
+    return indexed.map((e) => e.value).toList();
   }
 
   void _toggleFavorite(_Product product) {
@@ -1110,13 +1116,23 @@ class _DetailPhotoState extends State<_DetailPhoto> {
                     fallbackSize: 76,
                     imagePath: images[index],
                   );
+                  final tappable = GestureDetector(
+                    key: ValueKey<String>('shop-photo-$index'),
+                    onTap: () => showPhotoViewer(
+                      context,
+                      images: images,
+                      initialIndex: index,
+                      fallbackIcon: product.icon,
+                    ),
+                    child: image,
+                  );
                   if (index == 0) {
                     return Hero(
                       tag: 'shop-product-${product.id}',
-                      child: image,
+                      child: tappable,
                     );
                   }
-                  return image;
+                  return tappable;
                 },
               ),
             ),
