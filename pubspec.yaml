@@ -25,6 +25,10 @@ flutter:
     - assets/images/place_restaurant.webp
     - assets/images/place_cinema.webp
     - assets/images/place_flower.webp
+    - assets/images/product_flower.webp
+    - assets/images/product_teddy.webp
+    - assets/images/product_perfume.webp
+    - assets/images/product_necklace.webp
   fonts:
     - family: Vazirmatn
       fonts:
