@@ -3,6 +3,7 @@
 // The two extra SDK imports (ImageFilter, HapticFeedback) are required because
 // material.dart does not export them; no third-party package is used.
 import 'dart:async';
+import 'dart:convert' show base64Decode;
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -10,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../theme.dart';
+import 'pet_photo_assets.dart';
 
 // ───────────────────────────── helpers ─────────────────────────────
 
@@ -3814,12 +3816,12 @@ class _PetPageState extends State<PetPage> with SingleTickerProviderStateMixin, 
   String? get _photoAsset {
     if (_breed.id != 'golden' || _mode == _Mode.clothes) return null;
     final p = _pet;
-    if (_mode == _Mode.sleeping) return 'assets/images/pet_golden_sleeping.webp';
-    if (_mode == _Mode.eating) return 'assets/images/pet_golden_eating.webp';
+    if (_mode == _Mode.sleeping) return 'sleeping';
+    if (_mode == _Mode.eating) return 'eating';
     if (p != null && _mode == _Mode.idle && (p.hunger < 35 || p.happiness < 30)) {
-      return 'assets/images/pet_golden_sad.webp';
+      return 'sad';
     }
-    return 'assets/images/pet_golden_idle.webp';
+    return 'idle';
   }
 
   Widget _photoScene(String asset) => AnimatedSwitcher(
@@ -3834,7 +3836,7 @@ class _PetPageState extends State<PetPage> with SingleTickerProviderStateMixin, 
             final scale = 1 + amp * math.sin(_t * 2 * math.pi / 3.2);
             return Transform.scale(scale: scale, alignment: Alignment.bottomCenter, child: child);
           },
-          child: Image.asset(asset, fit: BoxFit.cover, width: double.infinity, height: double.infinity),
+          child: Image.memory(base64Decode(petPhotoAssets[asset]!), fit: BoxFit.cover, width: double.infinity, height: double.infinity, gaplessPlayback: true),
         ),
       );
 
@@ -3875,7 +3877,7 @@ class _PetPageState extends State<PetPage> with SingleTickerProviderStateMixin, 
     final photo = _photoAsset;
     if (photo != null) {
       for (final a in const ['idle', 'eating', 'sleeping', 'sad']) {
-        precacheImage(AssetImage('assets/images/pet_golden_$a.webp'), context);
+        precacheImage(MemoryImage(base64Decode(petPhotoAssets[a]!)), context);
       }
     }
     return Stack(children: [
