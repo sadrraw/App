@@ -5,6 +5,7 @@ import 'pages/dorhami_page.dart';
 import 'pages/home_page.dart';
 import 'pages/occasions_page.dart';
 import 'pages/partner_chat_page.dart';
+import 'pages/pet_page.dart';
 import 'pages/places_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shop_page.dart';
@@ -27,6 +28,7 @@ class _AppShellState extends State<AppShell>
   Section? _returnSection;
   bool _sheetOpen = false;
   bool _dorhamiOpen = false;
+  bool _petOpen = false;
 
   late final AnimationController _sheetController;
 
@@ -50,11 +52,12 @@ class _AppShellState extends State<AppShell>
     super.dispose();
   }
 
-  bool get _drawerOpen => _drawerSection != null || _dorhamiOpen;
+  bool get _drawerOpen => _drawerSection != null || _dorhamiOpen || _petOpen;
 
   bool get _sheetVisible => _sheetOpen || !_sheetController.isDismissed;
 
   int get _pageIndex {
+    if (_petOpen) return 8;
     if (_dorhamiOpen) return 7;
     if (_drawerSection == Section.occasions) return 5;
     if (_drawerSection == Section.settings) return 6;
@@ -95,6 +98,7 @@ class _AppShellState extends State<AppShell>
     _dismissSheetImmediately();
     setState(() {
       _dorhamiOpen = false;
+      _petOpen = false;
       _drawerSection = null;
       _returnSection = null;
       _mainSection = section;
@@ -106,6 +110,7 @@ class _AppShellState extends State<AppShell>
     _dismissSheetImmediately();
     setState(() {
       _dorhamiOpen = false;
+      _petOpen = false;
       _drawerSection = null;
       _returnSection = null;
       _mainSection = null;
@@ -163,10 +168,23 @@ class _AppShellState extends State<AppShell>
     _sheetController.reverse();
   }
 
+  void _openPet() {
+    _clearTransientUi();
+    setState(() {
+      _returnSection ??= _mainSection;
+      _drawerSection = null;
+      _dorhamiOpen = false;
+      _petOpen = true;
+      _sheetOpen = false;
+    });
+    _sheetController.reverse();
+  }
+
   void _leaveDrawer() {
     _clearTransientUi();
     setState(() {
       _dorhamiOpen = false;
+      _petOpen = false;
       _drawerSection = null;
       _mainSection = _returnSection;
       _returnSection = null;
@@ -224,6 +242,7 @@ class _AppShellState extends State<AppShell>
                 OccasionsPage(onHome: _leaveDrawer),
                 SettingsPage(onHome: _leaveDrawer),
                 DorhamiPage(onBack: _leaveDrawer),
+                PetPage(onBack: _leaveDrawer),
               ],
             ),
             if (_sheetVisible)
@@ -261,6 +280,7 @@ class _AppShellState extends State<AppShell>
                     onClose: _closeSheet,
                     onDrawerPage: _openDrawerPage,
                     onDorhami: _openDorhami,
+                    onPet: _openPet,
                     onDemoEntry: _demoEntry,
                   ),
                 ),
@@ -284,12 +304,14 @@ class _FeaturesSheet extends StatelessWidget {
     required this.onClose,
     required this.onDrawerPage,
     required this.onDorhami,
+    required this.onPet,
     required this.onDemoEntry,
   });
 
   final VoidCallback onClose;
   final ValueChanged<Section> onDrawerPage;
   final VoidCallback onDorhami;
+  final VoidCallback onPet;
   final VoidCallback onDemoEntry;
 
   @override
@@ -322,6 +344,7 @@ class _FeaturesSheet extends StatelessWidget {
                   onClose: onClose,
                   onDrawerPage: onDrawerPage,
                   onDorhami: onDorhami,
+                  onPet: onPet,
                   onDemoEntry: onDemoEntry,
                 ),
               ),
@@ -338,12 +361,14 @@ class _SheetContent extends StatefulWidget {
     required this.onClose,
     required this.onDrawerPage,
     required this.onDorhami,
+    required this.onPet,
     required this.onDemoEntry,
   });
 
   final VoidCallback onClose;
   final ValueChanged<Section> onDrawerPage;
   final VoidCallback onDorhami;
+  final VoidCallback onPet;
   final VoidCallback onDemoEntry;
 
   @override
@@ -452,7 +477,7 @@ class _SheetContentState extends State<_SheetContent> {
                   _FeatureRow(
                     icon: Icons.pets_rounded,
                     title: 'پت مشترک',
-                    onTap: widget.onDemoEntry,
+                    onTap: widget.onPet,
                   ),
                   _FeatureRow(
                     icon: Icons.sports_esports_outlined,
