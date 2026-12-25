@@ -763,7 +763,7 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
         for (final name in _requests)
           Padding(
             key: ValueKey<String>(name),
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 5),
             child: _buildRequestCard(name),
           ),
       ],
@@ -1393,7 +1393,7 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
       controller: _messagesScrollController,
       reverse: true,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       itemCount: _messages.length + (_partnerTyping ? 1 : 0),
       itemBuilder: (context, index) {
         // The reversed list keeps the newest message above the composer.
@@ -1991,10 +1991,10 @@ class _MessageBubbleState extends State<_MessageBubble>
                       children: [
                         Padding(
                           padding: EdgeInsets.only(
-                            bottom: hasReaction ? 15 : 0,
+                            bottom: hasReaction ? 12 : 0,
                           ),
                           child: Container(
-                            padding: const EdgeInsets.fromLTRB(13, 10, 13, 7),
+                            padding: const EdgeInsets.fromLTRB(11, 7, 11, 5),
                             decoration: BoxDecoration(
                               color: mine ? null : Ui.white,
                               gradient: mine ? Ui.accent : null,
@@ -2035,13 +2035,13 @@ class _MessageBubbleState extends State<_MessageBubble>
                                       borderRadius: BorderRadius.circular(14),
                                       child: Image.asset(
                                         message.imageAsset!,
-                                        width: 220,
-                                        height: 160,
+                                        width: 190,
+                                        height: 128,
                                         fit: BoxFit.cover,
                                         errorBuilder: (_, __, ___) =>
                                             const SizedBox(
-                                          width: 220,
-                                          height: 160,
+                                          width: 190,
+                                          height: 128,
                                           child: Icon(
                                             Icons.image_outlined,
                                             size: 48,
@@ -2062,11 +2062,12 @@ class _MessageBubbleState extends State<_MessageBubble>
                                     textDirection: TextDirection.rtl,
                                     style: Ui.body.copyWith(
                                       color: mine ? Ui.white : Ui.ink,
-                                      height: 1.65,
+                                      height: 1.5,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w400,
                                     ),
                                   ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 2),
                                 _MessageTime(message: message),
                               ],
                             ),

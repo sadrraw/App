@@ -1412,7 +1412,7 @@ class _DorhamiPageState extends State<DorhamiPage>
               child: Row(
                 children: [
                   _TypingDots(animation: _typingTimer),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       '${user.name} در حال نوشتن است…',
@@ -2044,7 +2044,7 @@ class _MessageRowState extends State<_MessageRow>
       behavior: HitTestBehavior.opaque,
       onTap: widget.onUserTap,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 5),
+        padding: const EdgeInsets.only(bottom: 3),
         child: Text.rich(
           TextSpan(
             children: [
@@ -2052,7 +2052,7 @@ class _MessageRowState extends State<_MessageRow>
                 text: sender.name,
                 style: Ui.label.copyWith(
                   color: Ui.wine,
-                  fontSize: 12.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -2132,8 +2132,8 @@ class _MessageRowState extends State<_MessageRow>
     return ClipRRect(
       borderRadius: BorderRadius.circular(15),
       child: SizedBox(
-        width: 194,
-        height: 142,
+        width: 168,
+        height: 116,
         child: Image.asset(
           widget.message.photoAsset ?? _flowerAsset,
           fit: BoxFit.cover,
@@ -2166,8 +2166,8 @@ class _MessageRowState extends State<_MessageRow>
           textAlign: TextAlign.right,
           style: Ui.body.copyWith(
             color: message.isMine ? Ui.white : Ui.ink,
-            height: 1.75,
-            fontSize: 14,
+            height: 1.55,
+            fontSize: 13.5,
           ),
         );
 
@@ -2191,7 +2191,7 @@ class _MessageRowState extends State<_MessageRow>
     final mine = message.isMine;
 
     return Padding(
-      padding: const EdgeInsets.only(top: 5),
+      padding: const EdgeInsets.only(top: 2),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         textDirection: TextDirection.ltr,
@@ -2243,10 +2243,10 @@ class _MessageRowState extends State<_MessageRow>
         minWidth: 72,
       ),
       padding: EdgeInsets.fromLTRB(
-        13,
-        mine ? 10 : 11,
-        13,
-        8,
+        11,
+        mine ? 7 : 8,
+        11,
+        5,
       ),
       decoration: BoxDecoration(
         color: mine ? null : Ui.white,
@@ -2393,7 +2393,7 @@ class _MessageRowState extends State<_MessageRow>
     final mine = widget.message.isMine;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
@@ -2451,7 +2451,7 @@ class _MessageRowState extends State<_MessageRow>
                         onTap: widget.onUserTap,
                         child: _UserAvatar(
                           user: widget.message.sender,
-                          size: 39,
+                          size: 34,
                         ),
                       ),
                       const SizedBox(width: 8),
