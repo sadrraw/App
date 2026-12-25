@@ -29,6 +29,10 @@ flutter:
     - assets/images/product_teddy.webp
     - assets/images/product_perfume.webp
     - assets/images/product_necklace.webp
+    - assets/images/pet_golden_idle.webp
+    - assets/images/pet_golden_eating.webp
+    - assets/images/pet_golden_sleeping.webp
+    - assets/images/pet_golden_sad.webp
   fonts:
     - family: Vazirmatn
       fonts:
