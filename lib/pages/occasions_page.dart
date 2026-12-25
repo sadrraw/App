@@ -404,7 +404,7 @@ class _OccasionsPageState extends State<OccasionsPage>
     final ScaffoldMessengerState? messenger =
         ScaffoldMessenger.maybeOf(context);
 
-    if (messenger == null) {
+    if (messenger == null || Scaffold.maybeOf(context) == null) {
       return;
     }
 
@@ -1091,7 +1091,7 @@ class _OccasionsPageState extends State<OccasionsPage>
           sliver: SliverLayoutBuilder(
             builder: (
               BuildContext context,
-              SliverConstraints constraints,
+              constraints,
             ) {
               final double cardWidth =
                   (constraints.crossAxisExtent - 10) / 2;
@@ -1100,7 +1100,7 @@ class _OccasionsPageState extends State<OccasionsPage>
                   .clamp(21.0, 29.0)
                   .toDouble();
 
-              final double monthHeight = 69 + dayHeight * 6;
+              final double monthHeight = 72 + dayHeight * 6;
 
               return SliverGrid(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -2299,7 +2299,7 @@ class _AddOccasionSheetState extends State<_AddOccasionSheet> {
     final ScaffoldMessengerState? messenger =
         ScaffoldMessenger.maybeOf(context);
 
-    if (messenger != null) {
+    if (messenger != null && Scaffold.maybeOf(context) != null) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
