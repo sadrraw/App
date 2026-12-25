@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'pages/chatbot_page.dart';
+import 'pages/dorhami_page.dart';
 import 'pages/home_page.dart';
 import 'pages/occasions_page.dart';
 import 'pages/partner_chat_page.dart';
@@ -25,6 +26,7 @@ class _AppShellState extends State<AppShell>
   Section? _drawerSection;
   Section? _returnSection;
   bool _sheetOpen = false;
+  bool _dorhamiOpen = false;
 
   late final AnimationController _sheetController;
 
@@ -48,11 +50,12 @@ class _AppShellState extends State<AppShell>
     super.dispose();
   }
 
-  bool get _drawerOpen => _drawerSection != null;
+  bool get _drawerOpen => _drawerSection != null || _dorhamiOpen;
 
   bool get _sheetVisible => _sheetOpen || !_sheetController.isDismissed;
 
   int get _pageIndex {
+    if (_dorhamiOpen) return 7;
     if (_drawerSection == Section.occasions) return 5;
     if (_drawerSection == Section.settings) return 6;
 
@@ -91,6 +94,7 @@ class _AppShellState extends State<AppShell>
 
     _dismissSheetImmediately();
     setState(() {
+      _dorhamiOpen = false;
       _drawerSection = null;
       _returnSection = null;
       _mainSection = section;
@@ -101,6 +105,7 @@ class _AppShellState extends State<AppShell>
     _clearTransientUi();
     _dismissSheetImmediately();
     setState(() {
+      _dorhamiOpen = false;
       _drawerSection = null;
       _returnSection = null;
       _mainSection = null;
@@ -147,9 +152,21 @@ class _AppShellState extends State<AppShell>
     _sheetController.reverse();
   }
 
+  void _openDorhami() {
+    _clearTransientUi();
+    setState(() {
+      _returnSection ??= _mainSection;
+      _drawerSection = null;
+      _dorhamiOpen = true;
+      _sheetOpen = false;
+    });
+    _sheetController.reverse();
+  }
+
   void _leaveDrawer() {
     _clearTransientUi();
     setState(() {
+      _dorhamiOpen = false;
       _drawerSection = null;
       _mainSection = _returnSection;
       _returnSection = null;
@@ -206,6 +223,7 @@ class _AppShellState extends State<AppShell>
                 PartnerChatPage(onHome: _home),
                 OccasionsPage(onHome: _leaveDrawer),
                 SettingsPage(onHome: _leaveDrawer),
+                DorhamiPage(onBack: _leaveDrawer),
               ],
             ),
             if (_sheetVisible)
@@ -242,6 +260,7 @@ class _AppShellState extends State<AppShell>
                   child: _FeaturesSheet(
                     onClose: _closeSheet,
                     onDrawerPage: _openDrawerPage,
+                    onDorhami: _openDorhami,
                     onDemoEntry: _demoEntry,
                   ),
                 ),
@@ -264,11 +283,13 @@ class _FeaturesSheet extends StatelessWidget {
   const _FeaturesSheet({
     required this.onClose,
     required this.onDrawerPage,
+    required this.onDorhami,
     required this.onDemoEntry,
   });
 
   final VoidCallback onClose;
   final ValueChanged<Section> onDrawerPage;
+  final VoidCallback onDorhami;
   final VoidCallback onDemoEntry;
 
   @override
@@ -300,6 +321,7 @@ class _FeaturesSheet extends StatelessWidget {
                 child: _SheetContent(
                   onClose: onClose,
                   onDrawerPage: onDrawerPage,
+                  onDorhami: onDorhami,
                   onDemoEntry: onDemoEntry,
                 ),
               ),
@@ -315,11 +337,13 @@ class _SheetContent extends StatefulWidget {
   const _SheetContent({
     required this.onClose,
     required this.onDrawerPage,
+    required this.onDorhami,
     required this.onDemoEntry,
   });
 
   final VoidCallback onClose;
   final ValueChanged<Section> onDrawerPage;
+  final VoidCallback onDorhami;
   final VoidCallback onDemoEntry;
 
   @override
@@ -418,7 +442,7 @@ class _SheetContentState extends State<_SheetContent> {
                   _FeatureRow(
                     icon: Icons.groups_outlined,
                     title: 'دورهمی',
-                    onTap: widget.onDemoEntry,
+                    onTap: widget.onDorhami,
                   ),
                   _FeatureRow(
                     icon: Icons.event_outlined,
