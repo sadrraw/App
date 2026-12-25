@@ -1186,7 +1186,7 @@ class _DorhamiPageState extends State<DorhamiPage>
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
       child: Row(
         textDirection: TextDirection.rtl,
         children: [
@@ -1317,7 +1317,7 @@ class _DorhamiPageState extends State<DorhamiPage>
       physics: const AlwaysScrollableScrollPhysics(
         parent: ClampingScrollPhysics(),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
       itemCount: messages.length,
       findChildIndexCallback: (key) {
         if (key is! ValueKey<int>) return null;
@@ -1513,13 +1513,13 @@ class _DorhamiPageState extends State<DorhamiPage>
 
   Widget _buildComposerBar() {
     return Container(
-      padding: const EdgeInsets.all(5),
+      padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
       decoration: BoxDecoration(
         color: Ui.white,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(29),
         border: Border.all(
-          color: Ui.stroke,
-          width: 1.2,
+          color: Ui.soft,
+          width: 1,
         ),
         boxShadow: const [
           BoxShadow(
@@ -1610,29 +1610,6 @@ class _DorhamiPageState extends State<DorhamiPage>
               ),
             ),
           ),
-          const SizedBox(width: 2),
-          Semantics(
-            button: true,
-            label: 'ارسال تصویر',
-            child: Material(
-              color: Ui.light,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: _sendPhoto,
-                child: SizedBox(
-                  width: 39,
-                  height: 39,
-                  child: Icon(
-                    Icons.image_outlined,
-                    color: Ui.ruby,
-                    size: 23,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 3),
           Semantics(
             button: true,
             label: 'برای ضبط صدا دکمه را نگه دار',
@@ -1655,19 +1632,39 @@ class _DorhamiPageState extends State<DorhamiPage>
                     _finishRecording(forceCancel: true);
                   }
                 },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  width: 41,
-                  height: 41,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _recording ? Ui.primary : Ui.light,
-                  ),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
                   child: Icon(
-                    Icons.mic_none_rounded,
-                    color: _recording ? Ui.white : Ui.ruby,
-                    size: 24,
+                    _recording
+                        ? Icons.mic_rounded
+                        : Icons.mic_none_rounded,
+                    color: _recording ? Colors.red : Ui.ruby,
+                    size: _recording ? 30 : 24,
                   ),
+                ),
+              ),
+            ),
+          ),
+          Semantics(
+            button: true,
+            label: 'ارسال عکس',
+            child: SizedBox(
+              width: 38,
+              height: 44,
+              child: IconButton(
+                tooltip: 'ارسال عکس',
+                onPressed: _sendPhoto,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 38,
+                  height: 44,
+                ),
+                icon: const Icon(
+                  Icons.image_outlined,
+                  color: Ui.ruby,
+                  size: 25,
                 ),
               ),
             ),
@@ -1679,7 +1676,7 @@ class _DorhamiPageState extends State<DorhamiPage>
 
   Widget _buildComposer() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 3, 12, 14),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -2044,7 +2041,7 @@ class _MessageRowState extends State<_MessageRow>
       behavior: HitTestBehavior.opaque,
       onTap: widget.onUserTap,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 3),
+        padding: const EdgeInsets.only(bottom: 1),
         child: Text.rich(
           TextSpan(
             children: [
@@ -2052,7 +2049,7 @@ class _MessageRowState extends State<_MessageRow>
                 text: sender.name,
                 style: Ui.label.copyWith(
                   color: Ui.wine,
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -2066,7 +2063,7 @@ class _MessageRowState extends State<_MessageRow>
               TextSpan(
                 text: sender.city,
                 style: Ui.note.copyWith(
-                  fontSize: 11,
+                  fontSize: 10,
                   color: Ui.muted,
                 ),
               ),
@@ -2132,8 +2129,8 @@ class _MessageRowState extends State<_MessageRow>
     return ClipRRect(
       borderRadius: BorderRadius.circular(15),
       child: SizedBox(
-        width: 168,
-        height: 116,
+        width: 150,
+        height: 100,
         child: Image.asset(
           widget.message.photoAsset ?? _flowerAsset,
           fit: BoxFit.cover,
@@ -2166,8 +2163,8 @@ class _MessageRowState extends State<_MessageRow>
           textAlign: TextAlign.right,
           style: Ui.body.copyWith(
             color: message.isMine ? Ui.white : Ui.ink,
-            height: 1.55,
-            fontSize: 13.5,
+            height: 1.35,
+            fontSize: 13,
           ),
         );
 
@@ -2243,10 +2240,10 @@ class _MessageRowState extends State<_MessageRow>
         minWidth: 72,
       ),
       padding: EdgeInsets.fromLTRB(
-        11,
-        mine ? 7 : 8,
-        11,
-        5,
+        10,
+        mine ? 4 : 5,
+        10,
+        3,
       ),
       decoration: BoxDecoration(
         color: mine ? null : Ui.white,
@@ -2393,14 +2390,14 @@ class _MessageRowState extends State<_MessageRow>
     final mine = widget.message.isMine;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
 
           final maxBubbleWidth = mine
               ? width * 0.83
-              : (width - 48) * 0.92;
+              : (width - 40) * 0.92;
 
           final dragProgress = (_dragOffset.abs() / _replyThreshold)
               .clamp(0.0, 1.0)
@@ -2451,10 +2448,10 @@ class _MessageRowState extends State<_MessageRow>
                         onTap: widget.onUserTap,
                         child: _UserAvatar(
                           user: widget.message.sender,
-                          size: 34,
+                          size: 28,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                     ],
                     Flexible(
                       child: GestureDetector(
