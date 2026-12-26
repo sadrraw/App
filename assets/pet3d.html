@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>پت مشترک سه‌بعدی</title>
+<style>
+  @font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Regular.ttf')}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:Vazirmatn,Tahoma,sans-serif;background:#f3e9e2}
+  #c{position:fixed;inset:0;touch-action:none}
+  .glass{background:rgba(255,252,250,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.65);border-radius:22px;box-shadow:0 8px 28px rgba(90,60,50,.16)}
+  #top{position:fixed;top:12px;right:12px;left:12px;display:flex;align-items:center;gap:10px;padding:8px 14px;z-index:5}
+  #top .ava{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#f6c177,#e08e5a);
+    display:flex;align-items:center;justify-content:center;font-size:22px}
+  #top .name{font-weight:700;color:#4a3428;font-size:16px}
+  #top .age{color:#8a6f60;font-size:12px}
+  #hearts{margin-inline-start:auto;background:rgba(255,255,255,.7);border-radius:999px;padding:5px 12px;
+    color:#c2436b;font-weight:700;font-size:15px}
+  #bars{position:fixed;top:78px;right:12px;padding:10px 12px;z-index:5;display:flex;flex-direction:column;gap:7px}
+  .bar{display:flex;align-items:center;gap:7px;font-size:14px}
+  .bar .track{width:92px;height:8px;border-radius:99px;background:rgba(120,90,75,.22);overflow:hidden}
+  .bar .fill{height:100%;border-radius:99px;transition:width .5s}
+  .bar .pct{font-size:12px;color:#6b5042;width:38px;font-weight:700}
+  #actions{position:fixed;bottom:16px;right:12px;left:12px;display:flex;gap:9px;z-index:5;padding:10px}
+  #actions button{flex:1;border:0;border-radius:17px;padding:11px 0;background:rgba(255,255,255,.72);
+    font-family:inherit;font-size:14px;font-weight:700;color:#5a4034;cursor:pointer}
+  #actions button:active{transform:scale(.96)}
+  #actions button .ic{display:block;font-size:21px;margin-bottom:2px}
+  #loading{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;
+    background:#f7efe8;z-index:20;color:#7a5c4c;font-size:16px}
+  .heartpulse{font-size:44px;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+  .floatheart{position:fixed;z-index:9;font-size:24px;pointer-events:none;animation:rise 1.4s ease-out forwards}
+  @keyframes rise{to{transform:translateY(-110px) scale(1.3);opacity:0}}
+  #zzz{position:fixed;top:34%;left:16%;z-index:6;font-size:26px;color:#8a7bb8;display:none;
+    animation:pulse 2s infinite;font-weight:700}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading"><div class="heartpulse">🤎</div><div>در حال آماده‌کردن پت…</div></div>
+<div id="top" class="glass">
+  <div class="ava">🐶</div>
+  <div><div class="name">گلدن</div><div class="age">بچه · ۲ ماهه</div></div>
+  <div id="hearts">❤ <span id="heartnum">۲۴۰</span></div>
+</div>
+<div id="bars" class="glass">
+  <div class="bar"><span>🍗</span><div class="track"><div class="fill" id="b-food" style="width:72%;background:#e8935c"></div></div><span class="pct" id="p-food">۷۲٪</span></div>
+  <div class="bar"><span>⚡</span><div class="track"><div class="fill" id="b-energy" style="width:80%;background:#e8c85c"></div></div><span class="pct" id="p-energy">۸۰٪</span></div>
+  <div class="bar"><span>😊</span><div class="track"><div class="fill" id="b-happy" style="width:76%;background:#e87a9c"></div></div><span class="pct" id="p-happy">۷۶٪</span></div>
+</div>
+<div id="zzz">Z z z</div>
+<div id="actions" class="glass">
+  <button id="btn-food"><span class="ic">🍗</span>غذا</button>
+  <button id="btn-play"><span class="ic">🎾</span>بازی</button>
+  <button id="btn-pet"><span class="ic">🖐️</span>نوازش</button>
+  <button id="btn-sleep"><span class="ic">🌙</span>خواب</button>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf3e9e2);
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 100);
+
+// ---- day/night by phone clock (no clock shown) ----
+const hour = new Date().getHours() + new Date().getMinutes()/60;
+const dayF = THREE.MathUtils.clamp(Math.sin((hour-6)/12*Math.PI), 0, 1); // 0 night .. 1 noon
+const sun = new THREE.DirectionalLight(0xfff2dd, .35 + 2.1*dayF);
+sun.position.set(4,6,3); sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-5; sun.shadow.camera.right=5; sun.shadow.camera.top=5; sun.shadow.camera.bottom=-5;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xfff6ec, 0xb08a72, .45 + .75*dayF));
+const lamp = new THREE.PointLight(0xffc98a, (1-dayF)*14, 9, 1.6);
+lamp.position.set(-2.6,2.2,-1.4); scene.add(lamp);
+
+// ---- room ----
+const M = (c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+function box(w,h,d,c,x,y,z,ry=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));
+  m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(16,16), M(0xc9a17e,.8));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+for(let i=-4;i<5;i++){const p=box(16,.012,.03,0xb58d66,0,.006,i*1.05);p.castShadow=false;}
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(16,6), M(0xf1e4d8,1));
+wall.position.set(0,3,-3.4); wall.receiveShadow=true; scene.add(wall);
+const rug = new THREE.Mesh(new THREE.CircleGeometry(1.75,48), M(0xe8cfc0,1));
+rug.rotation.x=-Math.PI/2; rug.position.y=.015; rug.receiveShadow=true; scene.add(rug);
+const rug2 = new THREE.Mesh(new THREE.RingGeometry(1.35,1.6,48), M(0xd9b6a4,1));
+rug2.rotation.x=-Math.PI/2; rug2.position.y=.02; rug2.receiveShadow=true; scene.add(rug2);
+// sofa
+box(2.6,.55,1.0,0xd9c3b2,-1.9,.42,-2.55); box(2.6,.85,.28,0xcdb09c,-1.9,.95,-2.95);
+box(.32,.75,1.0,0xcdb09c,-3.25,.62,-2.55); box(.32,.75,1.0,0xcdb09c,-.55,.62,-2.55);
+box(.75,.16,.75,0xe8b7c3,-2.5,.78,-2.6,.3); box(.75,.16,.75,0xb7cdd8,-1.3,.78,-2.6,-.25);
+// window with sky by time of day
+const skyC = new THREE.Color(0x2c3a5e).lerp(new THREE.Color(0xbfe0f2), dayF);
+const win = new THREE.Mesh(new THREE.PlaneGeometry(1.9,2.3),
+  new THREE.MeshBasicMaterial({color:skyC}));
+win.position.set(2.1,2.5,-3.38); scene.add(win);
+box(2.06,.1,.08,0xffffff,2.1,3.7,-3.34); box(2.06,.1,.08,0xffffff,2.1,1.3,-3.34);
+box(.1,2.5,.08,0xffffff,1.12,2.5,-3.34); box(.1,2.5,.08,0xffffff,3.08,2.5,-3.34);
+box(.06,2.3,.06,0xffffff,2.1,2.5,-3.34); box(1.9,.06,.06,0xffffff,2.1,2.5,-3.34);
+// lamp + plant
+box(.07,1.7,.07,0x8a6f5c,-2.6,.85,-1.4);
+const shade=new THREE.Mesh(new THREE.ConeGeometry(.34,.42,24,1,true),
+  new THREE.MeshStandardMaterial({color:0xf6ddba,roughness:1,side:THREE.DoubleSide,
+  emissive:0xffb45e,emissiveIntensity:(1-dayF)*.9}));
+shade.position.set(-2.6,1.85,-1.4); scene.add(shade);
+const pot=new THREE.Mesh(new THREE.CylinderGeometry(.26,.2,.42,20),M(0xb5714f));
+pot.position.set(2.9,.21,-2.2); pot.castShadow=true; scene.add(pot);
+for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),M(0x6d9a5f,1));
+  leaf.scale.set(.45,1.25,.45);
+  leaf.position.set(2.9+Math.sin(i*2.4)*.2,.95+((i*37)%40)/80,-2.2+Math.cos(i*2.4)*.2);
+  leaf.rotation.z=Math.sin(i*2.4)*.5; leaf.castShadow=true; scene.add(leaf);}
+// bowl + ball (props appear on actions)
+const bowl=new THREE.Group();
+const bowlMesh=new THREE.Mesh(new THREE.CylinderGeometry(.3,.2,.16,24),M(0xc2436b,.5));
+bowlMesh.castShadow=true; bowl.add(bowlMesh);
+const kibble=new THREE.Mesh(new THREE.SphereGeometry(.24,16,10),M(0x8a5a34,1));
+kibble.scale.y=.35;kibble.position.y=.07;bowl.add(kibble);
+bowl.position.set(.85,.08,.55); bowl.visible=false; scene.add(bowl);
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.17,24,18),M(0xd8e64a,.55));
+ball.castShadow=true; ball.visible=false; scene.add(ball);
+
+// ---- dog ----
+let mixer, actions={}, current=null, dog=null, state='idle', stateUntil=0;
+const clock = new THREE.Clock();
+function play(name, fade=.45){
+  if(!actions[name] || current===name) return;
+  const next=actions[name]; next.reset().fadeIn(fade).play();
+  if(current && actions[current]) actions[current].fadeOut(fade);
+  current=name;
+}
+fetch('golden.glb.b64').then(r=>r.text()).then(t=>{
+  const bin=atob(t.replace(/\s/g,'')); const buf=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([buf],{type:'model/gltf-binary'}));
+  new GLTFLoader().load(url, g=>{
+  dog=g.scene;
+  const bb=new THREE.Box3().setFromObject(dog);
+  const size=bb.getSize(new THREE.Vector3());
+  const s=1.05/Math.max(size.x,size.z); dog.scale.setScalar(s);
+  dog.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;}});
+  dog.rotation.y=.5;
+  scene.add(dog);
+  mixer=new THREE.AnimationMixer(dog);
+  for(const clip of g.animations) actions[clip.name]=mixer.clipAction(clip);
+  play('idle',0);
+  document.getElementById('loading').style.display='none';
+  }, undefined, e=>{
+    document.querySelector('#loading div:last-child').textContent='بارگذاری نشد؛ اینترنت را چک کن';
+  });
+}).catch(e=>{
+  document.querySelector('#loading div:last-child').textContent='بارگذاری نشد؛ اینترنت را چک کن';
+});
+
+// ---- UI state ----
+const fa=n=>Math.round(n).toString().replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+let hearts=240; const stats={food:72,energy:80,happy:76};
+function renderStats(){
+  for(const k of ['food','energy','happy']){
+    document.getElementById('b-'+k).style.width=stats[k]+'%';
+    document.getElementById('p-'+k).textContent=fa(stats[k])+'٪';
+  }
+  document.getElementById('heartnum').textContent=fa(hearts);
+}
+function floatHeart(x,y,txt='❤'){
+  const el=document.createElement('div'); el.className='floatheart'; el.textContent=txt;
+  el.style.left=(x-12)+'px'; el.style.top=(y-12)+'px'; document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1450);
+}
+function setState(s,secs){state=s;stateUntil=performance.now()+secs*1000;}
+document.getElementById('btn-food').onclick=e=>{
+  if(state==='sleep')return;
+  bowl.visible=true; play('eat'); setState('eat',6);
+  stats.food=Math.min(100,stats.food+26); hearts+=5; renderStats();
+  floatHeart(e.clientX,e.clientY,'+۵ ❤');
+};
+document.getElementById('btn-play').onclick=e=>{
+  if(state==='sleep')return;
+  ball.visible=true; play('run'); setState('play',7);
+  stats.happy=Math.min(100,stats.happy+22); stats.energy=Math.max(5,stats.energy-8);
+  hearts+=5; renderStats(); floatHeart(e.clientX,e.clientY,'+۵ ❤');
+};
+document.getElementById('btn-pet').onclick=e=>{
+  if(state==='sleep')return;
+  play('sit'); setState('pet',3.2);
+  stats.happy=Math.min(100,stats.happy+10); hearts+=2; renderStats();
+  for(let i=0;i<5;i++) setTimeout(()=>floatHeart(innerWidth/2+(Math.random()*90-45),innerHeight*.45),i*130);
+};
+const sleepBtn=document.getElementById('btn-sleep');
+sleepBtn.onclick=()=>{
+  if(state==='sleep'){ wake(); return; }
+  play('sit'); setState('sleep',9999);
+  document.getElementById('zzz').style.display='block';
+  sleepBtn.innerHTML='<span class="ic">☀️</span>بیدار کردن';
+  sun.intensity*=.25; lamp.intensity=10;
+};
+function wake(){
+  setState('idle',0); play('idle');
+  document.getElementById('zzz').style.display='none';
+  sleepBtn.innerHTML='<span class="ic">🌙</span>خواب';
+  sun.intensity=.35+2.1*dayF; lamp.intensity=(1-dayF)*14;
+  stats.energy=100; hearts+=5; renderStats();
+}
+renderStats();
+
+// ---- camera orbit (drag, clamped) + tap pet ----
+let az=.35, pol=1.12, dist=4.6, tAz=az, tPol=pol, tDist=dist;
+const pointers=new Map(); let downAt=0, moved=0, pinchD=0;
+canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,[e.clientX,e.clientY]);
+  downAt=performance.now(); moved=0; canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;
+  const [px,py]=pointers.get(e.pointerId);
+  pointers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pointers.size===2){
+    const [a,b]=[...pointers.values()];
+    const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(pinchD) tDist=THREE.MathUtils.clamp(tDist*pinchD/d,3.1,6.4);
+    pinchD=d; moved+=10; return;
+  }
+  const dx=e.clientX-px, dy=e.clientY-py; moved+=Math.abs(dx)+Math.abs(dy);
+  tAz=THREE.MathUtils.clamp(tAz-dx*.005,-1.05,1.05);
+  tPol=THREE.MathUtils.clamp(tPol-dy*.004,.82,1.32);
+});
+canvas.addEventListener('pointerup',e=>{
+  pointers.delete(e.pointerId); pinchD=0;
+  if(performance.now()-downAt<260 && moved<9 && state!=='sleep'){
+    play('sit'); setState('pet',2.6);
+    stats.happy=Math.min(100,stats.happy+6); renderStats();
+    for(let i=0;i<4;i++) setTimeout(()=>floatHeart(e.clientX+(Math.random()*70-35),e.clientY-10),i*120);
+  }
+});
+canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);pinchD=0;});
+
+function resize(){
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize); resize();
+
+let playAngle=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05), now=performance.now();
+  if(mixer) mixer.update(dt);
+  if(state!=='sleep' && state!=='idle' && now>stateUntil){
+    setState('idle',0); play('idle'); bowl.visible=false; ball.visible=false;
+    if(dog){dog.position.set(0,0,0);}
+  }
+  if(dog && state==='play'){
+    playAngle+=dt*1.5;
+    const r=1.25, x=Math.sin(playAngle)*r, z=Math.cos(playAngle)*r*.72+.1;
+    dog.position.set(x,0,z);
+    dog.rotation.y=Math.atan2(Math.cos(playAngle),-Math.sin(playAngle)*.72)+Math.PI/2;
+    ball.position.set(x+Math.sin(playAngle+ .9)*.75,.17+Math.abs(Math.sin(now*.006))*.22,
+      z+Math.cos(playAngle+.9)*.55);
+  } else if(dog && state==='eat'){
+    dog.rotation.y+= (Math.atan2(.85,.55)-dog.rotation.y)*dt*3;
+  } else if(dog && state==='idle'){
+    dog.rotation.y+= (.5+Math.sin(now*.00022)*.35 - dog.rotation.y)*dt*.6;
+  }
+  az+=(tAz-az)*.08; pol+=(tPol-pol)*.08; dist+=(tDist-dist)*.08;
+  camera.position.set(Math.sin(az)*Math.sin(pol)*dist, Math.cos(pol)*dist+.55,
+    Math.cos(az)*Math.sin(pol)*dist);
+  camera.lookAt(0,.55,0);
+  renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>
