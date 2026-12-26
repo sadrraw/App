@@ -31,6 +31,9 @@ flutter:
     - assets/images/product_necklace.webp
     - assets/pet3d.html
     - assets/golden.glb.b64
+    - assets/three/three.module.js
+    - assets/three/loaders/GLTFLoader.js
+    - assets/three/utils/BufferGeometryUtils.js
   fonts:
     - family: Vazirmatn
       fonts:

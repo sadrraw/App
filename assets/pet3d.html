@@ -40,7 +40,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="loading"><div class="heartpulse">🤎</div><div>در حال آماده‌کردن پت…</div></div>
+<div id="loading"><div class="heartpulse">🤎</div><div id="loadmsg">در حال آماده‌کردن پت…</div><div style="width:200px;height:10px;border-radius:99px;background:rgba(120,90,75,.22);overflow:hidden"><div id="loadbar" style="height:100%;width:0%;background:#c2436b;border-radius:99px;transition:width .3s"></div></div><div id="loadpct" style="font-weight:700">۰٪</div></div>
 <div id="top" class="glass">
   <div class="ava">🐶</div>
   <div><div class="name">گلدن</div><div class="age">بچه · ۲ ماهه</div></div>
@@ -59,13 +59,41 @@
   <button id="btn-sleep"><span class="ic">🌙</span>خواب</button>
 </div>
 
+<script>
+window.__petBooted=false;
+window.addEventListener('error',function(e){
+  if(window.__petBooted)return;
+  var m=document.getElementById('loadmsg');
+  if(m)m.textContent='خطا در بارگذاری؛ صفحه را دوباره باز کن';
+});
+setTimeout(function(){
+  if(window.__petBooted)return;
+  var m=document.getElementById('loadmsg');
+  if(m&&m.textContent.indexOf('٪')<0)m.textContent='بارگذاری طول کشید؛ اینترنت را چک کن و دوباره تلاش کن';
+},25000);
+</script>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+{"imports":{"three":"./three/three.module.js",
+"three/addons/":"./three/"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+window.__petBooted=true;
+const faNum=n=>Math.round(n).toString().replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+function loadProgress(pct,msg){
+  document.getElementById('loadbar').style.width=pct+'%';
+  document.getElementById('loadpct').textContent=faNum(pct)+'٪';
+  if(msg)document.getElementById('loadmsg').textContent=msg;
+}
+try{
+  const testCtx=document.createElement('canvas').getContext('webgl2')||document.createElement('canvas').getContext('webgl');
+  if(!testCtx)throw new Error('no-webgl');
+}catch(e){
+  document.getElementById('loadmsg').textContent='گوشی یا مرورگرت گرافیک سه‌بعدی (WebGL) را پشتیبانی نمی‌کند';
+  throw e;
+}
+loadProgress(5,'در حال آماده‌کردن پت…');
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
@@ -148,7 +176,19 @@ function play(name, fade=.45){
   if(current && actions[current]) actions[current].fadeOut(fade);
   current=name;
 }
-fetch('golden.glb.b64').then(r=>r.text()).then(t=>{
+fetch('golden.glb.b64').then(async r=>{
+  if(!r.ok)throw new Error('http '+r.status);
+  const total=+r.headers.get('content-length')||0;
+  const reader=r.body.getReader(); const chunks=[]; let got=0;
+  for(;;){const {done,value}=await reader.read(); if(done)break;
+    chunks.push(value); got+=value.length;
+    if(total)loadProgress(5+Math.round(got/total*85),'در حال دانلود پت… '+(got/1048576).toFixed(1).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])+' از '+(total/1048576).toFixed(1).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])+' مگابایت');
+  }
+  loadProgress(92,'در حال آماده‌کردن پت…');
+  const all=new Uint8Array(got); let off=0;
+  for(const c of chunks){all.set(c,off);off+=c.length;}
+  return new TextDecoder().decode(all);
+}).then(t=>{
   const bin=atob(t.replace(/\s/g,'')); const buf=new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i);
   const url=URL.createObjectURL(new Blob([buf],{type:'model/gltf-binary'}));
@@ -165,10 +205,10 @@ fetch('golden.glb.b64').then(r=>r.text()).then(t=>{
   play('idle',0);
   document.getElementById('loading').style.display='none';
   }, undefined, e=>{
-    document.querySelector('#loading div:last-child').textContent='بارگذاری نشد؛ اینترنت را چک کن';
+    document.getElementById('loadmsg').textContent='بارگذاری نشد؛ اینترنت را چک کن';
   });
 }).catch(e=>{
-  document.querySelector('#loading div:last-child').textContent='بارگذاری نشد؛ اینترنت را چک کن';
+  document.getElementById('loadmsg').textContent='بارگذاری نشد؛ اینترنت را چک کن';
 });
 
 // ---- UI state ----
