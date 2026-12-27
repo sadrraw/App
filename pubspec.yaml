@@ -37,6 +37,7 @@ flutter:
     - assets/three-classic.js
     - assets/pet3d-poki.html
     - assets/pet3d-poki2.html
+    - assets/pet3d-poki-pro.html
   fonts:
     - family: Vazirmatn
       fonts:
