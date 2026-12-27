@@ -33,6 +33,7 @@ flutter:
     - assets/pet3d.js
     - assets/golden.glb.b64
     - assets/pet3d-model.html
+    - assets/pet3d-model2.html
     - assets/three-classic.js
   fonts:
     - family: Vazirmatn
