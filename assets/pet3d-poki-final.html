@@ -14,18 +14,18 @@ button{border:0;background:none;cursor:pointer;min-height:44px}
 input{user-select:text;-webkit-user-select:text}
 #app{position:fixed;left:0;top:0;right:0;bottom:0;max-width:520px;margin:0 auto;overflow:hidden}
 #stage{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
-.glass{background:rgba(255,250,242,.86);border:1px solid rgba(255,255,255,.9);box-shadow:0 4px 16px rgba(110,70,40,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.glass{background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.85);box-shadow:0 6px 22px rgba(90,70,60,.13),inset 0 1px 0 rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px) saturate(1.25);backdrop-filter:blur(18px) saturate(1.25)}
 .hidden{display:none!important}
-#version{position:absolute;left:8px;top:134px;z-index:60;font-size:9px;opacity:.75;background:rgba(255,250,242,.8);padding:2px 7px;border-radius:9px;pointer-events:none}
+#version{position:absolute;left:8px;top:134px;z-index:60;font-size:9px;opacity:.75;background:rgba(255,255,255,.65);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:2px 7px;border-radius:9px;pointer-events:none}
 #topbar{position:absolute;top:8px;left:8px;right:8px;height:54px;border-radius:30px;display:flex;align-items:center;gap:7px;padding:0 5px;z-index:10}
-.round{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none;background:rgba(255,255,255,.75)}
+.round{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(90,70,60,.10)}
 #petPhoto{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#ffe9c9;border:2px solid #fff;flex:none}
 #who{flex:1;min-width:0;line-height:1.35}
 #petName{font-weight:bold;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #petAge{font-size:10px;opacity:.7;white-space:nowrap}
 #xpbar{height:4px;background:rgba(120,80,50,.14);border-radius:4px;overflow:hidden;max-width:110px}
 #xpbar i{display:block;height:100%;background:#b79cf0}
-#heartsPill{display:flex;align-items:center;gap:4px;background:#ffe3e6;border-radius:18px;padding:5px 10px;font-weight:bold;font-size:13px;flex:none;color:#b8415a}
+#heartsPill{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);border-radius:18px;padding:5px 10px;font-weight:bold;font-size:13px;flex:none;color:#b8415a}
 #status{position:absolute;top:68px;left:8px;right:8px;border-radius:18px;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:7px 10px;z-index:9}
 .stat{text-align:center;font-size:11px;line-height:1.5}
 .stat .bar{height:5px;border-radius:5px;background:rgba(120,80,50,.13);overflow:hidden;margin-top:2px}
@@ -33,7 +33,7 @@ input{user-select:text;-webkit-user-select:text}
 #partner{position:absolute;top:132px;right:8px;z-index:9;border-radius:18px;font-size:11px;padding:0 11px;min-height:44px;height:44px}
 #partnerMsg{position:absolute;top:180px;right:8px;max-width:190px;z-index:9;border-radius:14px;font-size:11px;padding:7px 10px;line-height:1.7;pointer-events:none}
 #nav{position:absolute;bottom:8px;left:8px;right:8px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;z-index:10}
-#nav button{border-radius:18px;font-size:11px;padding:4px 0 5px;position:relative;line-height:1.4}
+#nav button{border-radius:20px;background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.85);box-shadow:0 6px 22px rgba(90,70,60,.13),inset 0 1px 0 rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px) saturate(1.25);backdrop-filter:blur(18px) saturate(1.25);font-size:11px;padding:4px 0 5px;position:relative;line-height:1.4}
 #nav button b{display:block;font-size:21px;font-weight:normal;line-height:1.3}
 #nav button:active{transform:scale(.94)}
 .badge{position:absolute;top:-4px;right:8px;min-width:19px;height:19px;border-radius:10px;background:#ef5a68;color:#fff;font-size:11px;line-height:19px;font-style:normal;padding:0 4px;text-align:center}
@@ -42,25 +42,25 @@ input{user-select:text;-webkit-user-select:text}
 #panelHead{display:flex;align-items:center;justify-content:space-between;padding:4px 14px 0 8px;font-weight:bold;font-size:14px;flex:none}
 #panelBody{overflow-y:auto;overflow-x:hidden;padding:6px 10px 12px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .tabs{display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap}
-.tabs button{flex:1;min-width:50px;border-radius:14px;background:rgba(120,80,50,.08);font-size:12px;padding:0 6px}
-.tabs button.on{background:#ffd9a8;font-weight:bold}
+.tabs button{flex:1;min-width:50px;border-radius:14px;background:rgba(255,255,255,.42);font-size:12px;padding:0 6px}
+.tabs button.on{background:rgba(255,255,255,.88);font-weight:bold;box-shadow:0 3px 10px rgba(90,70,60,.12),inset 0 1px 0 #fff}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .grid.g3{grid-template-columns:repeat(3,1fr)}
 .grid.g2{grid-template-columns:repeat(2,1fr)}
-.item{border-radius:15px;background:rgba(255,255,255,.8);padding:6px 3px;font-size:11px;text-align:center;line-height:1.5;border:2px solid transparent;min-height:58px;overflow:hidden}
+.item{border-radius:15px;background:rgba(255,255,255,.58);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);padding:6px 3px;font-size:11px;text-align:center;line-height:1.5;border:2px solid transparent;min-height:58px;overflow:hidden}
 .item b{display:block;font-size:23px;font-weight:normal;line-height:1.3}
 .item small{display:block;font-size:10px;color:#b8415a}
-.item.on{border-color:#f29b4b;background:#fff2df}
+.item.on{border-color:#f2b27a;background:rgba(255,244,232,.9)}
 .dots{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin:7px 0}
 .dot{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .dot i{display:block;width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .dot.on i{box-shadow:0 0 0 3px #f29b4b}
 .row{display:flex;gap:7px;margin-top:8px}
 .row>button{flex:1}
-.btn{border-radius:16px;background:#ffc978;font-weight:bold;font-size:13px;padding:0 14px}
-.btn.alt{background:rgba(120,80,50,.1)}
+.btn{border-radius:16px;background:rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(90,70,60,.14),inset 0 1px 0 #fff;font-weight:bold;font-size:13px;padding:0 14px}
+.btn.alt{background:rgba(255,255,255,.45);box-shadow:none}
 .note{font-size:11px;opacity:.75;text-align:center;line-height:1.8;margin:4px 0}
-.task{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.8);border-radius:14px;padding:7px 10px;margin-bottom:5px;font-size:12px}
+.task{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.58);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);border-radius:14px;padding:7px 10px;margin-bottom:5px;font-size:12px}
 .task .tick{width:22px;height:22px;border-radius:50%;border:2px solid #c9a98c;flex:none;text-align:center;line-height:18px;font-size:13px}
 .task.done .tick{background:#57b97a;border-color:#57b97a;color:#fff}
 .task.done .tname{text-decoration:line-through;opacity:.5}
@@ -74,32 +74,32 @@ input{user-select:text;-webkit-user-select:text}
 .float{position:absolute;z-index:65;font-weight:bold;color:#d93b60;font-size:17px;pointer-events:none;text-shadow:0 1px 0 #fff,0 0 6px #fff;animation:floatUp 1.3s ease-out forwards}
 @keyframes floatUp{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}100%{opacity:0;transform:translateY(-60px)}}
 .overlay{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(60,35,20,.38);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px}
-.sheet{width:100%;max-width:340px;border-radius:26px;padding:16px;text-align:center;background:#fffaf2;max-height:100%;overflow-y:auto}
+.sheet{width:100%;max-width:340px;border-radius:26px;padding:16px;text-align:center;background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 30px rgba(60,40,30,.18),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(20px) saturate(1.25);backdrop-filter:blur(20px) saturate(1.25);max-height:100%;overflow-y:auto}
 .sheet h3{font-size:17px;margin-bottom:6px}
 .sheet p{font-size:12px;line-height:2;margin-bottom:6px}
-.sheet input{width:100%;height:46px;border-radius:16px;border:2px solid #f2cfa3;text-align:center;font-size:16px;background:#fff}
+.sheet input{width:100%;height:46px;border-radius:16px;border:2px solid rgba(255,255,255,.95);box-shadow:inset 0 2px 6px rgba(90,70,60,.10);text-align:center;font-size:16px;background:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
-.chips button{background:#ffedd6;border-radius:16px;padding:0 13px;font-size:12px}
+.chips button{background:rgba(255,255,255,.65);box-shadow:inset 0 1px 0 #fff;border-radius:16px;padding:0 13px;font-size:12px}
 #polaroid{background:#fff;padding:10px 10px 12px;border-radius:6px;transform:rotate(-2deg);width:100%;max-width:280px;text-align:center}
 #polaroid img{width:100%;max-height:52vh;object-fit:contain;display:block}
 #flash{position:absolute;left:0;top:0;right:0;bottom:0;background:#fff;z-index:80;pointer-events:none;opacity:0}
 #select{position:absolute;left:0;top:0;right:0;bottom:0;z-index:30;display:flex;flex-direction:column;pointer-events:none}
 #selTop{display:flex;gap:6px;padding:8px;pointer-events:auto;align-items:center}
 #selTop .sp{flex:1;border-radius:20px;font-weight:bold;font-size:15px}
-#selTop .sp.on{background:#ffc978;border-color:#f29b4b}
+#selTop .sp.on{background:rgba(255,255,255,.92);border-color:rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(90,70,60,.14),inset 0 1px 0 #fff}
 #selPreview{flex:0 0 33%;position:relative}
 #selLabel{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);border-radius:14px;padding:3px 16px;font-weight:bold;font-size:14px;white-space:nowrap}
-#selGridWrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;pointer-events:auto;background:rgba(255,246,233,.93);border-radius:24px 24px 0 0;padding:10px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#selGridWrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;pointer-events:auto;background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(20px) saturate(1.25);backdrop-filter:blur(20px) saturate(1.25);border-top:1px solid rgba(255,255,255,.9);border-radius:24px 24px 0 0;padding:10px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #selGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .card{border-radius:20px;padding:5px;position:relative;border:3px solid transparent!important;text-align:center}
 .card canvas{width:100%;height:auto;display:block;border-radius:15px}
 .card .nm{display:block;font-weight:bold;font-size:13px;padding:6px 1px 3px;line-height:1.5}
-.card.on{border-color:#f29b4b!important;background:#fff1db}
+.card.on{border-color:#f2b27a!important;background:rgba(255,255,255,.85)}
 .card.on:after{content:"✓";position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#f29b4b;color:#fff;line-height:26px;font-weight:bold}
 .card.premium{background:linear-gradient(160deg,#fff6d6,#f7dc93)}
 .card .lock{position:absolute;top:9px;left:9px;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ffe9a3,#d9a32e);border:2px solid #fff;line-height:30px;font-size:16px;box-shadow:0 2px 8px rgba(150,100,0,.4)}
 .card .vip{position:absolute;top:47px;left:7px;font-size:10px;background:#c8901f;color:#fff;border-radius:9px;padding:1px 8px;font-weight:bold}
-#selBottom{pointer-events:auto;padding:8px 10px;background:rgba(255,246,233,.97)}
+#selBottom{pointer-events:auto;padding:8px 10px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(20px) saturate(1.25);backdrop-filter:blur(20px) saturate(1.25)}
 #selBottom button{width:100%;height:48px;font-size:15px}
 #retry{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:#fbeedc;z-index:100}
 @media (max-width:350px){
@@ -181,22 +181,22 @@ function B(o) {
   return d;
 }
 var BREEDS = {
-  golden: B({ sp: 'dog', name: 'گلدن رتریور', main: 0xf1c172, light: 0xfbe2b0, dark: 0xdfa352, ear: 'flop', tail: 'plume', pattern: 'golden', mz: [0.27, 0.2, 0.22], fb: 0.055, mane: 0.5, fn: 90, card: ['#fbeccc', '#d9b98a'] }),
-  husky: B({ sp: 'dog', name: 'هاسکی', main: 0x545b70, light: 0xfbf9f5, dark: 0x3c4256, eye: 0x2f8fe8, ear: 'point', earS: 1.15, tail: 'curl', pattern: 'husky', leg: 0.42, mz: [0.25, 0.18, 0.23], mane: 0.4, fb: 0.05, card: ['#cfdde6', '#7f9fbe'] }),
-  corgi: B({ sp: 'dog', name: 'کورگی', main: 0xf29a2e, light: 0xfffaf0, dark: 0xd97c18, ear: 'point', earS: 1.6, tail: 'stub', pattern: 'corgi', bl: 0.76, bw: 0.43, bh: 0.37, leg: 0.19, lr: 0.14, mz: [0.24, 0.17, 0.24], fb: 0.028, fh: 0.022, mane: 0.25, card: ['#fbd5c8', '#f0a9b0'] }),
-  pom: B({ sp: 'dog', name: 'پامرانین', main: 0xf7a13c, light: 0xffd595, dark: 0xe6831f, ear: 'point', earS: 0.66, tail: 'curlBig', pattern: 'soft', hr: 0.55, bw: 0.46, bh: 0.43, bl: 0.45, leg: 0.24, lr: 0.11, mz: [0.17, 0.13, 0.15], es: 0.16, ex: 0.36, fh: 0.17, fb: 0.22, fn: 110, mane: 1.2, card: ['#e4d3f2', '#b59ad8'] }),
-  shihtzu: B({ sp: 'dog', name: 'شیتزو', main: 0xc98a48, light: 0xfdf6ea, dark: 0xab6c30, ear: 'long', tail: 'curlBig', tailS: 0.9, pattern: 'shihtzu', leg: 0.22, bl: 0.54, mz: [0.29, 0.17, 0.11], es: 0.18, fh: 0.045, fb: 0.075, mane: 0.7, bow: true, card: ['#d5ead6', '#9ccbb0'] }),
-  poodle: B({ sp: 'dog', name: 'پودل', main: 0xfaf1e2, light: 0xfffaf2, dark: 0xeee0ca, ear: 'poodle', tail: 'pom', pattern: 'plain', hr: 0.53, bw: 0.35, bh: 0.34, bl: 0.48, leg: 0.5, lr: 0.095, mz: [0.18, 0.14, 0.26], es: 0.17, fh: 0.04, fb: 0.07, fn: 130, card: ['#fbeeb8', '#ecd27c'] }),
-  chow: B({ sp: 'dog', name: 'چاوچاو خرسی', premium: true, main: 0xe2a866, light: 0xf6d3a0, dark: 0xc98a48, ear: 'round', tail: 'curlBig', pattern: 'soft', hr: 0.64, hs: [1.1, 0.96, 0.92], bw: 0.52, bh: 0.46, bl: 0.54, leg: 0.27, lr: 0.18, mz: [0.31, 0.21, 0.19], es: 0.12, ex: 0.37, ck: 0.9, tongue: 0x8a6fd1, fh: 0.112, fb: 0.156, fn: 100, mane: 1.3, card: ['#f7dfb8', '#d9a066'] }),
-  samoyed: B({ sp: 'dog', name: 'ساموید', premium: true, main: 0xfdfcfa, light: 0xffffff, dark: 0xe8e6ee, ear: 'point', earS: 0.95, tail: 'curlBig', tailS: 1.15, pattern: 'soft', hr: 0.61, bw: 0.5, bh: 0.45, bl: 0.56, leg: 0.34, mz: [0.24, 0.17, 0.19], es: 0.135, eye: 0x241710, ck: 0.9, fh: 0.119, fb: 0.168, fn: 110, mane: 1.2, smile: true, card: ['#d6ebfa', '#93bfe6'] }),
-  persian: B({ sp: 'cat', name: 'پرشین', main: 0xfaf6f0, light: 0xffffff, dark: 0xeae0d4, eye: 0x4f8fc8, nose: 0xf08c95, ear: 'point', earS: 0.68, tail: 'puff', pattern: 'plain', hr: 0.62, hs: [1.12, 0.93, 0.88], mz: [0.2, 0.12, 0.08], es: 0.19, ex: 0.4, ck: 0.9, leg: 0.24, bw: 0.43, bl: 0.48, fh: 0.125, fb: 0.168, fn: 110, mane: 1.2, card: ['#f8dede', '#eab4bd'] }),
-  fold: B({ sp: 'cat', name: 'اسکاتیش فولد', main: 0x8c9bb6, light: 0xc6d0e0, dark: 0x596882, eye: 0x9a5a20, nose: 0xdc8890, ear: 'fold', tail: 'cat', pattern: 'tabbySoft', hr: 0.63, hs: [1.1, 0.95, 0.92], mz: [0.23, 0.13, 0.11], es: 0.18, ck: 0.85, leg: 0.27, fh: 0.028, fb: 0.035, card: ['#cfd0f0', '#9ea6dc'] }),
-  british: B({ sp: 'cat', name: 'بریتیش', main: 0x7786ab, light: 0x9aa8c6, dark: 0x5f6d92, eye: 0xe8820f, nose: 0x8e6a78, inner: 0xc99aa4, ear: 'point', earS: 0.7, tail: 'cat', tailS: 1.1, pattern: 'plain', hr: 0.64, hs: [1.14, 0.94, 0.92], bw: 0.52, bh: 0.47, bl: 0.54, lr: 0.17, leg: 0.27, mz: [0.27, 0.15, 0.11], es: 0.165, ck: 1.3, fh: 0.025, fb: 0.03, card: ['#d3ece3', '#99cabc'] }),
-  siamese: B({ sp: 'cat', name: 'سیامی', main: 0xf6e6cc, light: 0xfdf3e2, dark: 0x51342a, eye: 0x2e86e0, nose: 0x33201c, ear: 'point', earS: 1.25, tail: 'cat', tailS: 1.25, pattern: 'siamese', hr: 0.54, hs: [1.02, 0.95, 0.93], bw: 0.32, bh: 0.33, bl: 0.54, leg: 0.45, lr: 0.1, mz: [0.19, 0.13, 0.15], es: 0.19, ck: 0.3, fh: 0.012, fb: 0.015, card: ['#fbdcc6', '#eab08f'] }),
-  maine: B({ sp: 'cat', name: 'مین‌کون', main: 0x9a6a40, light: 0xf8ecd8, dark: 0x46291a, eye: 0xc8761a, nose: 0xc8747a, ear: 'tuft', earS: 1.3, tail: 'huge', pattern: 'tabby', hr: 0.6, bw: 0.51, bh: 0.47, bl: 0.68, leg: 0.37, lr: 0.16, mz: [0.25, 0.17, 0.16], es: 0.17, fh: 0.07, fb: 0.11, fn: 100, mane: 1.25, card: ['#dce8c9', '#a9c295'] }),
-  bengal: B({ sp: 'cat', name: 'بنگال', main: 0xf0ab2c, light: 0xfdeac2, dark: 0x3f2413, eye: 0x7a9a22, nose: 0xd9707a, ear: 'point', earS: 1.05, tail: 'cat', tailS: 1.15, pattern: 'bengal', hr: 0.56, bw: 0.38, bh: 0.38, bl: 0.62, leg: 0.42, lr: 0.125, mz: [0.22, 0.15, 0.14], es: 0.18, fh: 0.012, fb: 0.015, card: ['#fbe1b6', '#e6a873'] }),
-  britgold: B({ sp: 'cat', name: 'بریتیش گلدن چشم‌سبز', premium: true, main: 0xf7cc7c, light: 0xfff0cf, dark: 0xe2a550, eye: 0x1fae5e, nose: 0xf0828a, ear: 'point', earS: 0.72, tail: 'puff', pattern: 'tabbySoft', hr: 0.65, hs: [1.14, 0.94, 0.92], bw: 0.5, bh: 0.46, bl: 0.52, lr: 0.165, leg: 0.27, mz: [0.25, 0.145, 0.11], es: 0.19, ck: 1.25, fh: 0.055, fb: 0.075, fn: 110, mane: 0.7, card: ['#fdf0c2', '#eccb6e'] }),
-  ragdoll: B({ sp: 'cat', name: 'رگدال چشم‌آبی', premium: true, main: 0xf8f0e4, light: 0xffffff, dark: 0x7d6a66, eye: 0x1e7ff0, nose: 0xe88a94, ear: 'point', earS: 0.95, tail: 'huge', pattern: 'ragdoll', hr: 0.61, hs: [1.08, 0.96, 0.92], bw: 0.47, bh: 0.44, bl: 0.6, leg: 0.3, mz: [0.22, 0.14, 0.12], es: 0.195, ck: 0.8, fh: 0.106, fb: 0.156, fn: 110, mane: 1.3, card: ['#d9d8f8', '#a7a9e4'] })
+  golden: B({ sp: 'dog', name: 'گلدن رتریور', main: 0xf0ae4e, light: 0xfce3ae, dark: 0xd98a2e, ear: 'flop', tail: 'plume', pattern: 'golden', mz: [0.27, 0.2, 0.22], fb: 0.055, mane: 0.5, fn: 90, card: ['#fbeccc', '#d9b98a'] }),
+  husky: B({ sp: 'dog', name: 'هاسکی', main: 0x3e465c, light: 0xffffff, dark: 0x232838, eye: 0x1e9bf0, ear: 'point', earS: 1.15, tail: 'curl', pattern: 'husky', leg: 0.42, mz: [0.25, 0.18, 0.23], mane: 0.4, fb: 0.05, card: ['#cfdde6', '#7f9fbe'] }),
+  corgi: B({ sp: 'dog', name: 'کورگی', main: 0xf58a12, light: 0xffffff, dark: 0xc75f08, ear: 'point', earS: 1.6, tail: 'stub', pattern: 'corgi', bl: 0.76, bw: 0.43, bh: 0.37, leg: 0.19, lr: 0.14, mz: [0.24, 0.17, 0.24], fb: 0.028, fh: 0.022, mane: 0.25, card: ['#fbd5c8', '#f0a9b0'] }),
+  pom: B({ sp: 'dog', name: 'پامرانین', main: 0xf98d16, light: 0xffcf87, dark: 0xd96a06, ear: 'point', earS: 0.66, tail: 'curlBig', pattern: 'soft', hr: 0.55, bw: 0.46, bh: 0.43, bl: 0.45, leg: 0.24, lr: 0.11, mz: [0.17, 0.13, 0.15], es: 0.16, ex: 0.36, fh: 0.17, fb: 0.22, fn: 110, mane: 1.2, card: ['#e4d3f2', '#b59ad8'] }),
+  shihtzu: B({ sp: 'dog', name: 'شیتزو', main: 0xb8732f, light: 0xfff8ec, dark: 0x8a4f1c, ear: 'long', tail: 'curlBig', tailS: 0.9, pattern: 'shihtzu', leg: 0.22, bl: 0.54, mz: [0.29, 0.17, 0.11], es: 0.18, fh: 0.045, fb: 0.075, mane: 0.7, bow: true, card: ['#d5ead6', '#9ccbb0'] }),
+  poodle: B({ sp: 'dog', name: 'پودل', main: 0xf6e3c2, light: 0xfffaf0, dark: 0xe3c493, ear: 'poodle', tail: 'pom', pattern: 'plain', hr: 0.53, bw: 0.35, bh: 0.34, bl: 0.48, leg: 0.5, lr: 0.095, mz: [0.18, 0.14, 0.26], es: 0.17, fh: 0.04, fb: 0.07, fn: 130, card: ['#fbeeb8', '#ecd27c'] }),
+  chow: B({ sp: 'dog', name: 'چاوچاو خرسی', premium: true, main: 0xdd8f3e, light: 0xf8cf92, dark: 0xb56a24, ear: 'round', tail: 'curlBig', pattern: 'soft', hr: 0.64, hs: [1.1, 0.96, 0.92], bw: 0.52, bh: 0.46, bl: 0.54, leg: 0.27, lr: 0.18, mz: [0.31, 0.21, 0.19], es: 0.12, ex: 0.37, ck: 0.9, tongue: 0x8a6fd1, fh: 0.112, fb: 0.156, fn: 100, mane: 1.45, card: ['#f7dfb8', '#d9a066'] }),
+  samoyed: B({ sp: 'dog', name: 'ساموید', premium: true, main: 0xffffff, light: 0xffffff, dark: 0xdcd6e8, ear: 'point', earS: 0.95, tail: 'curlBig', tailS: 1.15, pattern: 'soft', hr: 0.61, bw: 0.5, bh: 0.45, bl: 0.56, leg: 0.34, mz: [0.24, 0.17, 0.19], es: 0.135, eye: 0x241710, ck: 0.9, fh: 0.119, fb: 0.168, fn: 110, mane: 1.2, smile: true, card: ['#d6ebfa', '#93bfe6'] }),
+  persian: B({ sp: 'cat', name: 'پرشین', main: 0xfffaf2, light: 0xffffff, dark: 0xe6d3ba, eye: 0x1e8fe8, nose: 0xf08c95, ear: 'point', earS: 0.68, tail: 'puff', pattern: 'plain', hr: 0.62, hs: [1.12, 0.93, 0.88], mz: [0.2, 0.12, 0.08], es: 0.19, ex: 0.4, ck: 0.9, leg: 0.24, bw: 0.43, bl: 0.48, fh: 0.125, fb: 0.168, fn: 110, mane: 1.2, card: ['#f8dede', '#eab4bd'] }),
+  fold: B({ sp: 'cat', name: 'اسکاتیش فولد', main: 0x7e8fab, light: 0xcbd6e6, dark: 0x42506e, eye: 0xb06a14, nose: 0xdc8890, ear: 'fold', tail: 'cat', pattern: 'tabbySoft', hr: 0.63, hs: [1.1, 0.95, 0.92], mz: [0.23, 0.13, 0.11], es: 0.18, ck: 0.85, leg: 0.27, fh: 0.028, fb: 0.035, card: ['#cfd0f0', '#9ea6dc'] }),
+  british: B({ sp: 'cat', name: 'بریتیش', main: 0x66789e, light: 0x93a5c4, dark: 0x475672, eye: 0xf07d08, nose: 0x8e6a78, inner: 0xc99aa4, ear: 'point', earS: 0.7, tail: 'cat', tailS: 1.1, pattern: 'tabbySoft', hr: 0.64, hs: [1.14, 0.94, 0.92], bw: 0.52, bh: 0.47, bl: 0.54, lr: 0.17, leg: 0.27, mz: [0.27, 0.15, 0.11], es: 0.165, ck: 1.3, fh: 0.025, fb: 0.03, card: ['#d3ece3', '#99cabc'] }),
+  siamese: B({ sp: 'cat', name: 'سیامی', main: 0xf3ddba, light: 0xfdf0da, dark: 0x3a2118, eye: 0x1e8fe8, nose: 0x33201c, ear: 'point', earS: 1.25, tail: 'cat', tailS: 1.25, pattern: 'siamese', hr: 0.54, hs: [1.02, 0.95, 0.93], bw: 0.32, bh: 0.33, bl: 0.54, leg: 0.45, lr: 0.1, mz: [0.19, 0.13, 0.15], es: 0.19, ck: 0.3, fh: 0.012, fb: 0.015, card: ['#fbdcc6', '#eab08f'] }),
+  maine: B({ sp: 'cat', name: 'مین‌کون', main: 0x8f5c2e, light: 0xfbeed6, dark: 0x331a0e, eye: 0xd97c10, nose: 0xc8747a, ear: 'tuft', earS: 1.3, tail: 'huge', pattern: 'tabby', hr: 0.6, bw: 0.51, bh: 0.47, bl: 0.68, leg: 0.37, lr: 0.16, mz: [0.25, 0.17, 0.16], es: 0.17, fh: 0.07, fb: 0.11, fn: 100, mane: 1.25, card: ['#dce8c9', '#a9c295'] }),
+  bengal: B({ sp: 'cat', name: 'بنگال', main: 0xf29c14, light: 0xfdeec4, dark: 0x2e1808, eye: 0x4da31e, nose: 0xd9707a, ear: 'point', earS: 1.05, tail: 'cat', tailS: 1.15, pattern: 'bengal', hr: 0.56, bw: 0.38, bh: 0.38, bl: 0.62, leg: 0.42, lr: 0.125, mz: [0.22, 0.15, 0.14], es: 0.18, fh: 0.012, fb: 0.015, card: ['#fbe1b6', '#e6a873'] }),
+  britgold: B({ sp: 'cat', name: 'بریتیش گلدن چشم‌سبز', premium: true, main: 0xf5bc4e, light: 0xfff2cf, dark: 0xd98a24, eye: 0x12b84e, nose: 0xf0828a, ear: 'point', earS: 0.72, tail: 'puff', pattern: 'tabbySoft', hr: 0.65, hs: [1.14, 0.94, 0.92], bw: 0.5, bh: 0.46, bl: 0.52, lr: 0.165, leg: 0.27, mz: [0.25, 0.145, 0.11], es: 0.19, ck: 1.25, fh: 0.055, fb: 0.075, fn: 110, mane: 0.7, card: ['#fdf0c2', '#eccb6e'] }),
+  ragdoll: B({ sp: 'cat', name: 'رگدال چشم‌آبی', premium: true, main: 0xfaf2e6, light: 0xffffff, dark: 0x5f4c4c, eye: 0x1488f8, nose: 0xe88a94, ear: 'point', earS: 0.95, tail: 'huge', pattern: 'ragdoll', hr: 0.61, hs: [1.08, 0.96, 0.92], bw: 0.47, bh: 0.44, bl: 0.6, leg: 0.3, mz: [0.22, 0.14, 0.12], es: 0.195, ck: 0.8, fh: 0.106, fb: 0.156, fn: 110, mane: 1.3, card: ['#d9d8f8', '#a7a9e4'] })
 };
 /* premium breeds are mixed inside the grid */
 var ORDER = {
@@ -562,15 +562,15 @@ function headPaint(br, C) {
         return mixArr(c, C.light, t * front);
       case 'siamese':
         d = Math.sqrt(x * x * 1.1 + Math.pow(y + 0.14, 2) + Math.pow(z - 1, 2));
-        return mixArr(c, C.dark, 1 - smooth(0.5, 0.9, d));
+        return mixArr(c, C.dark, 1 - smooth(0.42, 0.82, d));
       case 'ragdoll':
         t = smooth(-0.34, -0.18, y) * smooth(-0.02, 0.1, ax - Math.max(0, 0.42 - y) * 0.3) * front;
-        c = mixArr(c, C.dark, t * 0.85);
+        c = mixArr(c, C.dark, t);
         return mixArr(c, C.light, muzzleArea);
       case 'tabby':
       case 'bengal':
       case 'tabbySoft':
-        var strength = br.pattern === 'tabbySoft' ? 0.55 : 0.92;
+        var strength = br.pattern === 'tabbySoft' ? 0.78 : 1;
         var fore = smooth(0.28, 0.45, y) * (smooth(0.5, 0.85, Math.sin(x * 17 + Math.sin(y * 7) * 0.8)));
         var side = smooth(0.42, 0.62, ax) * smooth(0.45, 0.85, Math.sin(y * 19 + z * 3));
         c = mixArr(c, C.dark, Math.max(fore, side) * strength);
@@ -581,7 +581,7 @@ function headPaint(br, C) {
         }
         return mixArr(c, C.light, muzzleArea * (br.pattern === 'tabbySoft' ? 0.6 : 1));
       case 'golden':
-        c = mixArr(c, C.dark, smooth(0.55, 0.95, y) * 0.25);
+        c = mixArr(c, C.dark, smooth(0.45, 0.95, y) * 0.42);
         return mixArr(c, C.light, muzzleArea * 0.9);
       case 'soft':
         return mixArr(c, C.light, muzzleArea * 0.85);
@@ -606,14 +606,14 @@ function bodyPaint(br, C) {
         return mixArr(c, C.light, Math.min(1, t));
       case 'tabby':
       case 'tabbySoft':
-        t = smooth(0.35, 0.8, Math.sin(z * 15 + Math.sin(x * 6) * 0.9)) * smooth(-0.3, 0.1, y);
-        c = mixArr(c, C.dark, t * (br.pattern === 'tabby' ? 0.9 : 0.5));
+        t = smooth(0.3, 0.75, Math.sin(z * 15 + Math.sin(x * 6) * 0.9)) * smooth(-0.3, 0.1, y);
+        c = mixArr(c, C.dark, t * (br.pattern === 'tabby' ? 1 : 0.72));
         return mixArr(c, C.light, belly);
       case 'bengal':
         c = mixArr(c, C.light, belly * 0.85);
         for (i = 0; i < BENGAL_SPOTS.length; i++) {
           var s = BENGAL_SPOTS[i], d = (x - s[0]) * (x - s[0]) + (y - s[1]) * (y - s[1]) + (z - s[2]) * (z - s[2]);
-          if (d < 0.045) return d > 0.012 || (i % 3 === 0) ? C.dark : mixArr(c, C.dark, 0.35);
+          if (d < 0.06) return d > 0.016 || (i % 3 === 0) ? C.dark : mixArr(c, C.dark, 0.55);
         }
         return c;
       case 'ragdoll':
