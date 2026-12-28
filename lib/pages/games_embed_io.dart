@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class _GamesEmbed extends StatefulWidget {
-  const _GamesEmbed({required this.onBack});
+  const _GamesEmbed({required this.onBack, this.hidden = false});
 
   final VoidCallback onBack;
+  final bool hidden;
 
   @override
   State<_GamesEmbed> createState() => _GamesEmbedState();
@@ -13,7 +14,7 @@ class _GamesEmbed extends StatefulWidget {
 class _GamesEmbedState extends State<_GamesEmbed> {
   late final WebViewController _controller = WebViewController()
     ..setJavaScriptMode(JavaScriptMode.unrestricted)
-    ..setBackgroundColor(Colors.white)
+    ..setBackgroundColor(const Color(0xFFFDF1F5))
     ..addJavaScriptChannel(
       'LavikBack',
       onMessageReceived: (_) => widget.onBack(),
@@ -22,8 +23,8 @@ class _GamesEmbedState extends State<_GamesEmbed> {
 
   @override
   Widget build(BuildContext context) {
-    return WebViewWidget(controller: _controller);
+    return Visibility(visible: !widget.hidden, maintainState: true, maintainAnimation: true, maintainSize: true, child: WebViewWidget(controller: _controller));
   }
 }
 
-Widget buildGamesEmbed(VoidCallback onBack) => _GamesEmbed(onBack: onBack);
+Widget buildGamesEmbed(VoidCallback onBack, {bool hidden = false}) => _GamesEmbed(onBack: onBack, hidden: hidden);

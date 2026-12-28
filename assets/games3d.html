@@ -31,6 +31,12 @@ button:disabled{opacity:.45;cursor:default}
 .score .num svg{width:24px;height:24px}
 .score small{font-size:12px;color:var(--mute);display:block}
 .score .couple{width:45%;max-width:170px;height:auto}
+.avatars{display:flex;align-items:center;flex:none}
+.avatars .av{width:64px;height:64px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 14px #e0608a33;display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px;overflow:hidden;background:linear-gradient(135deg,#f49ab5,#d4527d)}
+.avatars .av+.av{margin-inline-start:-16px;background:linear-gradient(135deg,#8fb8d8,#4a7ca5)}
+.avatars .heart{margin-inline-start:-10px;z-index:2}
+.rank .avatars .av{width:34px;height:34px;font-size:11px;border-width:2px}
+.rank .avatars .av+.av{margin-inline-start:-10px}
 .score .row{display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap}
 .pill{background:#fff;border-radius:99px;padding:5px 11px;font-size:12px;border:1px solid var(--line);white-space:nowrap}
 .btn{background:linear-gradient(180deg,#ec759c,#d4527d);color:#fff;border-radius:99px;padding:10px 18px;font-weight:700;box-shadow:0 5px 14px #d4527d45}
@@ -64,7 +70,7 @@ button:disabled{opacity:.45;cursor:default}
 #hud{position:absolute;inset:0;pointer-events:none}
 #hud>*{position:absolute}
 #hud button,#hud .touch{pointer-events:auto}
-#panel{flex:none;background:#fdf4f7;border-radius:18px 18px 0 0;margin-top:-12px;position:relative;z-index:3;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -6px 20px #0003;min-height:0}
+#panel{flex:none;margin-bottom:var(--kb,0px);background:#fdf4f7;border-radius:18px 18px 0 0;margin-top:-12px;position:relative;z-index:3;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -6px 20px #0003;min-height:0}
 #panel:empty{display:none}
 .row{display:flex;gap:8px;align-items:center;justify-content:center}
 .row>.btn{flex:1;min-width:0;padding-inline:8px}
@@ -91,7 +97,7 @@ button:disabled{opacity:.45;cursor:default}
 .typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mute);margin:0 2px;animation:dot 1s infinite}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes dot{40%{transform:translateY(-4px)}}
-.composer{display:flex;gap:7px;flex:none}
+.composer{display:flex;flex-direction:row-reverse;gap:7px;flex:none}
 .composer input,.field{flex:1;min-width:0;border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 14px;outline:none;font-size:15px}
 .composer button{width:42px;height:42px;flex:none;border-radius:50%;background:var(--pink);display:grid;place-items:center;direction:ltr}
 .composer svg{width:20px;height:20px}
@@ -154,13 +160,11 @@ table.frames{border-collapse:collapse;background:#fffffff2;border-radius:10px;ov
             <div class="num"><span id="hearts">۰</span><svg viewBox="0 0 24 24" fill="#ef7ba2"><path d="M12 21S3 15 3 8.8C3 5.9 5.2 4 7.7 4c1.8 0 3.4 1 4.3 2.6C12.9 5 14.5 4 16.3 4 18.8 4 21 5.9 21 8.8 21 15 12 21 12 21z"/></svg></div>
             <small>این هفته: <b id="weekPts">۰</b> امتیاز</small>
           </div>
-          <svg class="couple" viewBox="0 0 180 90">
-            <circle cx="45" cy="45" r="38" fill="#fff" stroke="#f7b7ca" stroke-width="3"/><circle cx="135" cy="45" r="38" fill="#fff" stroke="#f7b7ca" stroke-width="3"/>
-            <path d="M24 80q4-22 21-22t21 22q-21 10-42 0z" fill="#f4f0f6"/><circle cx="45" cy="42" r="19" fill="#ffd9c2"/><path d="M25 40q-2-24 22-23 20 1 18 22-8-4-12-11-9 11-28 12z" fill="#3d2624"/>
-            <path d="M108 66q-6-50 28-50t26 52q-27 14-54-2z" fill="#4a2c28"/><path d="M114 80q4-22 21-22t21 22q-21 10-42 0z" fill="#f49ab5"/><circle cx="135" cy="43" r="18" fill="#ffd9c2"/><path d="M116 40q4-22 24-19 14 3 15 20-14-2-21-12-6 10-18 11z" fill="#4a2c28"/>
-            <g stroke="#4d1f3b" stroke-width="2" fill="none" stroke-linecap="round"><path d="M36 43q3-3 6 0M50 43q3-3 6 0M41 51q4 4 9 0M126 44q3-3 6 0M140 44q3-3 6 0M131 52q4 4 9 0"/></g>
-            <path d="M90 62S76 53 76 43c0-9 11-11 14-3 3-8 14-6 14 3 0 10-14 19-14 19z" fill="#ef6f98"/>
-          </svg>
+          <div class="avatars" aria-label="عکس پروفایل زوج">
+            <span class="av" id="myPhoto">شما</span>
+            <span class="av" id="partnerPhoto">پارتنر</span>
+            <svg class="heart" width="26" height="26" viewBox="0 0 24 24" fill="#ef6f98"><path d="M12 21S3 15 3 8.8C3 5.9 5.2 4 7.7 4c1.8 0 3.4 1 4.3 2.6C12.9 5 14.5 4 16.3 4 18.8 4 21 5.9 21 8.8 21 15 12 21 12 21z"/></svg>
+          </div>
         </div>
         <div class="row"><span class="pill" id="rankChip">رتبه</span><button class="btn" id="openRank">رنکینگ زوج‌ها</button></div>
       </div>
@@ -683,10 +687,17 @@ function medal(i) {
   const c = ['#f2bd2c','#b9c2cf','#cd8a52'][i];
   return `<svg viewBox="0 0 32 32"><path d="M8 2h6l3 9h-6zM24 2h-6l-3 9h6z" fill="#e0608a"/><circle cx="16" cy="20" r="11" fill="${c}" stroke="#fff" stroke-width="2"/><text x="16" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#4d1f3b">${FA(i+1)}</text></svg>`;
 }
+const AV_COLORS=[['#f49ab5','#d4527d'],['#8fb8d8','#4a7ca5'],['#a8d8b9','#4a9a6a'],['#f2c48d','#d48a3a'],['#c4a8e0','#7a4aa5']];
+function avatarPair(name,i){
+  const parts=String(name).split(/\s*[و&+]\s*/).filter(Boolean);
+  const a=(parts[0]||'؟').charAt(0), b=(parts[1]||parts[0]||'؟').charAt(0);
+  const c=AV_COLORS[i%AV_COLORS.length], d=AV_COLORS[(i+2)%AV_COLORS.length];
+  return `<span class="avatars"><span class="av" style="background:linear-gradient(135deg,${c[0]},${c[1]})">${a}</span><span class="av" style="background:linear-gradient(135deg,${d[0]},${d[1]})">${b}</span></span>`;
+}
 function renderRank() {
   $('#tabWeek').classList.toggle('on', rankTab==='week');
   $('#tabAll').classList.toggle('on', rankTab==='all');
-  $('#rankList').innerHTML = ranking(rankTab).map((r,i) => `<div class="rank${r.me?' me':''}"><span class="pos">${medal(i)}</span><span class="nm">${r.name}${r.me?'<span class="you">شما</span>':''}</span><b>${FA(r.score)}</b>${heartSvg()}</div>`).join('');
+  $('#rankList').innerHTML = ranking(rankTab).map((r,i) => `<div class="rank${r.me?' me':''}"><span class="pos">${medal(i)}</span>${avatarPair(r.name,i)}<span class="nm">${r.name}${r.me?'<span class="you">شما</span>':''}</span><b>${FA(r.score)}</b>${heartSvg()}</div>`).join('');
 }
 $('#openRank').onclick = () => { Snd.click(); show('rank'); renderRank(); };
 $('#tabWeek').onclick = () => { rankTab='week'; Snd.click(); renderRank(); };
@@ -757,7 +768,8 @@ function loop(now) {
 /* ───────── صفحه‌کلید ───────── */
 function fitViewport() {
   const vv = window.visualViewport;
-  $('#app').style.height = (vv ? vv.height : window.innerHeight) + 'px';
+  const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+  document.documentElement.style.setProperty('--kb', kb + 'px');
   window.scrollTo(0,0);
   const a = document.activeElement;
   $('#game').classList.toggle('kb', !!(a && a.tagName === 'INPUT' && vv && vv.height < screen.height*.7));
@@ -1083,7 +1095,7 @@ GAMES.km = {
       const opts = Array.isArray(it.options) ? it.options : [];
       panel.innerHTML = `<div class="row"><span class="pill">${esc(it.category)}</span><span class="pill">${esc(it.difficulty)}</span><span class="pill" id="kmSec">۲۰</span></div><div class="bar"><i id="kmBar"></i></div><div class="q">${esc(it.question)}</div>` +
         (opts.length ? `<div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>`
-          : `<div class="row"><input class="field" id="kmIn" placeholder="جوابت را بنویس" maxlength="80" autocomplete="off"><button class="btn" id="kmOk" style="flex:none">ثبت</button></div>`);
+          : `<div class="row" style="flex-direction:row-reverse"><input class="field" id="kmIn" placeholder="جوابت را بنویس" maxlength="80" autocomplete="off"><button class="btn" id="kmOk" style="flex:none">ثبت</button></div>`);
       panel.querySelectorAll('.opt').forEach(b => b.onclick = () => { if (st.phase!=='answer') return; b.classList.add('sel'); answer(opts[+b.dataset.i]); });
       if (!opts.length) {
         const go = () => { const v = $('#kmIn').value.trim(); if (v && st.phase==='answer') { $('#kmIn').blur(); answer(v); } };

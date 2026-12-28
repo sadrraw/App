@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class _PetEmbed extends StatefulWidget {
-  const _PetEmbed({required this.onBack});
+  const _PetEmbed({required this.onBack, this.hidden = false});
 
   final VoidCallback onBack;
+  final bool hidden;
 
   @override
   State<_PetEmbed> createState() => _PetEmbedState();
@@ -13,7 +14,7 @@ class _PetEmbed extends StatefulWidget {
 class _PetEmbedState extends State<_PetEmbed> {
   late final WebViewController _controller = WebViewController()
     ..setJavaScriptMode(JavaScriptMode.unrestricted)
-    ..setBackgroundColor(Colors.white)
+    ..setBackgroundColor(const Color(0xFFFDF1F5))
     ..addJavaScriptChannel(
       'LavikBack',
       onMessageReceived: (_) => widget.onBack(),
@@ -22,8 +23,8 @@ class _PetEmbedState extends State<_PetEmbed> {
 
   @override
   Widget build(BuildContext context) {
-    return WebViewWidget(controller: _controller);
+    return Visibility(visible: !widget.hidden, maintainState: true, maintainAnimation: true, maintainSize: true, child: WebViewWidget(controller: _controller));
   }
 }
 
-Widget buildPetEmbed(VoidCallback onBack) => _PetEmbed(onBack: onBack);
+Widget buildPetEmbed(VoidCallback onBack, {bool hidden = false}) => _PetEmbed(onBack: onBack, hidden: hidden);

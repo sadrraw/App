@@ -1,3 +1,3 @@
 import 'package:flutter/material.dart';
 
-Widget buildPetEmbed(VoidCallback onBack) => const SizedBox.expand();
+Widget buildPetEmbed(VoidCallback onBack, {bool hidden = false}) => const SizedBox.expand();

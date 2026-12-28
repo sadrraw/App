@@ -5,13 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:web/web.dart' as web;
 
 bool _registered = false;
+web.HTMLIFrameElement? _iframe;
 VoidCallback? _onBack;
 
 void _register() {
   if (_registered) return;
   _registered = true;
   ui_web.platformViewRegistry.registerViewFactory('lavik-games', (int viewId) {
-    final iframe = web.HTMLIFrameElement()
+    final iframe = _iframe = web.HTMLIFrameElement()
       ..src = 'assets/assets/games3d.html'
       ..style.border = 'none'
       ..style.width = '100%'
@@ -29,8 +30,10 @@ void _register() {
   );
 }
 
-Widget buildGamesEmbed(VoidCallback onBack) {
+Widget buildGamesEmbed(VoidCallback onBack, {bool hidden = false}) {
   _register();
   _onBack = onBack;
+  _iframe?.style.visibility = hidden ? 'hidden' : 'visible';
+  _iframe?.style.pointerEvents = hidden ? 'none' : 'auto';
   return const HtmlElementView(viewType: 'lavik-games');
 }

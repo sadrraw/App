@@ -31,6 +31,9 @@ class _AppShellState extends State<AppShell>
   bool _dorhamiOpen = false;
   bool _petOpen = false;
   bool _gamesOpen = false;
+  bool _showingDrawer = false;
+  bool _petEverOpened = false;
+  bool _gamesEverOpened = false;
 
   late final AnimationController _sheetController;
 
@@ -59,6 +62,16 @@ class _AppShellState extends State<AppShell>
   bool get _sheetVisible => _sheetOpen || !_sheetController.isDismissed;
 
   int get _pageIndex {
+    if (!_showingDrawer) {
+      switch (_mainSection) {
+        case Section.shop: return 1;
+        case Section.places: return 2;
+        case Section.chat: return 3;
+        case Section.occasions: return 4;
+        case Section.settings:
+        case null: return 0;
+      }
+    }
     if (_gamesOpen) return 9;
     if (_petOpen) return 8;
     if (_dorhamiOpen) return 7;
@@ -81,7 +94,7 @@ class _AppShellState extends State<AppShell>
   }
 
   Section? get _bottomNavigationSection {
-    if (_sheetVisible || _drawerOpen) return Section.settings;
+    if (_sheetVisible || (_drawerOpen && _showingDrawer)) return Section.settings;
     return _mainSection;
   }
 
@@ -100,11 +113,7 @@ class _AppShellState extends State<AppShell>
 
     _dismissSheetImmediately();
     setState(() {
-      _dorhamiOpen = false;
-      _petOpen = false;
-      _gamesOpen = false;
-      _drawerSection = null;
-      _returnSection = null;
+      _showingDrawer = false;
       _mainSection = section;
     });
   }
@@ -113,16 +122,17 @@ class _AppShellState extends State<AppShell>
     _clearTransientUi();
     _dismissSheetImmediately();
     setState(() {
-      _dorhamiOpen = false;
-      _petOpen = false;
-      _gamesOpen = false;
-      _drawerSection = null;
-      _returnSection = null;
+      _showingDrawer = false;
       _mainSection = null;
     });
   }
 
   void _toggleSheet() {
+    if (_drawerOpen && !_showingDrawer && !_sheetOpen) {
+      _clearTransientUi();
+      setState(() => _showingDrawer = true);
+      return;
+    }
     if (_sheetOpen) {
       _closeSheet();
       return;
@@ -157,6 +167,10 @@ class _AppShellState extends State<AppShell>
     setState(() {
       _returnSection ??= _mainSection;
       _drawerSection = section;
+      _dorhamiOpen = false;
+      _petOpen = false;
+      _gamesOpen = false;
+      _showingDrawer = true;
       _sheetOpen = false;
     });
     _sheetController.reverse();
@@ -168,6 +182,9 @@ class _AppShellState extends State<AppShell>
       _returnSection ??= _mainSection;
       _drawerSection = null;
       _dorhamiOpen = true;
+      _petOpen = false;
+      _gamesOpen = false;
+      _showingDrawer = true;
       _sheetOpen = false;
     });
     _sheetController.reverse();
@@ -180,7 +197,9 @@ class _AppShellState extends State<AppShell>
       _drawerSection = null;
       _dorhamiOpen = false;
       _petOpen = true;
+      _petEverOpened = true;
       _gamesOpen = false;
+      _showingDrawer = true;
       _sheetOpen = false;
     });
     _sheetController.reverse();
@@ -194,6 +213,8 @@ class _AppShellState extends State<AppShell>
       _dorhamiOpen = false;
       _petOpen = false;
       _gamesOpen = true;
+      _gamesEverOpened = true;
+      _showingDrawer = true;
       _sheetOpen = false;
     });
     _sheetController.reverse();
@@ -206,6 +227,7 @@ class _AppShellState extends State<AppShell>
       _petOpen = false;
       _gamesOpen = false;
       _drawerSection = null;
+      _showingDrawer = false;
       _mainSection = _returnSection;
       _returnSection = null;
     });
@@ -230,7 +252,7 @@ class _AppShellState extends State<AppShell>
       return;
     }
 
-    if (_drawerOpen) {
+    if (_drawerOpen && _showingDrawer) {
       _leaveDrawer();
       return;
     }
@@ -243,17 +265,22 @@ class _AppShellState extends State<AppShell>
   @override
   Widget build(BuildContext context) {
     return PopScope<void>(
-      canPop: !_sheetVisible && !_drawerOpen && _mainSection == null,
+      canPop: !_sheetVisible && !(_drawerOpen && _showingDrawer) && _mainSection == null,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _handleBack();
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         body: Stack(
           children: [
             const Positioned.fill(child: PatternBackground()),
             IndexedStack(
               index: _pageIndex,
               children: [
+                // Flutter pages lift above the keyboard; the bottom
+                // navigation itself stays fixed at the screen bottom.
+                // The pet/games iframes handle the keyboard internally.
+                for (final child in <Widget>[
                 HomePage(onOpen: _open),
                 ShopPage(onHome: _home, onAsk: () => _open(Section.chat)),
                 PlacesPage(onHome: _home),
@@ -262,10 +289,19 @@ class _AppShellState extends State<AppShell>
                 OccasionsPage(onHome: _leaveDrawer),
                 SettingsPage(onHome: _leaveDrawer),
                 DorhamiPage(onBack: _leaveDrawer),
-                _petOpen
-                    ? PetWebPage(onBack: _leaveDrawer)
+                ])
+                  Padding(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.viewInsetsOf(context).bottom,
+                    ),
+                    child: child,
+                  ),
+                _petEverOpened
+                    ? PetWebPage(onBack: _leaveDrawer, hidden: _sheetVisible)
                     : const SizedBox.shrink(),
-                GamesWebPage(onBack: _leaveDrawer),
+                _gamesEverOpened
+                    ? GamesWebPage(onBack: _leaveDrawer, hidden: _sheetVisible)
+                    : const SizedBox.shrink(),
               ],
             ),
             if (_sheetVisible)
@@ -311,13 +347,10 @@ class _AppShellState extends State<AppShell>
               ),
           ],
         ),
-        bottomNavigationBar:
-            MediaQuery.viewInsetsOf(context).bottom > 0
-                ? null
-                : BottomNavBar(
-                    active: _bottomNavigationSection,
-                    onOpen: _open,
-                  ),
+        bottomNavigationBar: BottomNavBar(
+          active: _bottomNavigationSection,
+          onOpen: _open,
+        ),
       ),
     );
   }

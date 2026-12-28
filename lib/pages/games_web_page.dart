@@ -6,12 +6,13 @@ import 'games_embed_stub.dart'
 
 /// «بازی دونفره» — the 3D HTML games embedded inside the app shell.
 class GamesWebPage extends StatelessWidget {
-  const GamesWebPage({super.key, required this.onBack});
+  const GamesWebPage({super.key, required this.onBack, this.hidden = false});
 
   final VoidCallback onBack;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(color: Colors.white, child: buildGamesEmbed(onBack));
+    return ColoredBox(color: const Color(0xFFFDF1F5), child: buildGamesEmbed(onBack, hidden: hidden));
   }
 }

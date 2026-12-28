@@ -8,15 +8,16 @@ import 'pet_embed_stub.dart'
 /// The bottom navigation stays visible; the game's own back button and the
 /// phone back button both return through [onBack].
 class PetWebPage extends StatelessWidget {
-  const PetWebPage({super.key, required this.onBack});
+  const PetWebPage({super.key, required this.onBack, this.hidden = false});
 
   final VoidCallback onBack;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: Colors.white,
-      child: buildPetEmbed(onBack),
+      color: const Color(0xFFFDF1F5),
+      child: buildPetEmbed(onBack, hidden: hidden),
     );
   }
 }
