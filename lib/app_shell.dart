@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'pages/chatbot_page.dart';
 import 'pages/dorhami_page.dart';
+import 'pages/games_page.dart';
 import 'pages/home_page.dart';
 import 'pages/occasions_page.dart';
 import 'pages/partner_chat_page.dart';
@@ -29,6 +30,7 @@ class _AppShellState extends State<AppShell>
   bool _sheetOpen = false;
   bool _dorhamiOpen = false;
   bool _petOpen = false;
+  bool _gamesOpen = false;
 
   late final AnimationController _sheetController;
 
@@ -52,11 +54,12 @@ class _AppShellState extends State<AppShell>
     super.dispose();
   }
 
-  bool get _drawerOpen => _drawerSection != null || _dorhamiOpen || _petOpen;
+  bool get _drawerOpen => _drawerSection != null || _dorhamiOpen || _petOpen || _gamesOpen;
 
   bool get _sheetVisible => _sheetOpen || !_sheetController.isDismissed;
 
   int get _pageIndex {
+    if (_gamesOpen) return 9;
     if (_petOpen) return 8;
     if (_dorhamiOpen) return 7;
     if (_drawerSection == Section.occasions) return 5;
@@ -99,6 +102,7 @@ class _AppShellState extends State<AppShell>
     setState(() {
       _dorhamiOpen = false;
       _petOpen = false;
+      _gamesOpen = false;
       _drawerSection = null;
       _returnSection = null;
       _mainSection = section;
@@ -111,6 +115,7 @@ class _AppShellState extends State<AppShell>
     setState(() {
       _dorhamiOpen = false;
       _petOpen = false;
+      _gamesOpen = false;
       _drawerSection = null;
       _returnSection = null;
       _mainSection = null;
@@ -175,6 +180,20 @@ class _AppShellState extends State<AppShell>
       _drawerSection = null;
       _dorhamiOpen = false;
       _petOpen = true;
+      _gamesOpen = false;
+      _sheetOpen = false;
+    });
+    _sheetController.reverse();
+  }
+
+  void _openGames() {
+    _clearTransientUi();
+    setState(() {
+      _returnSection ??= _mainSection;
+      _drawerSection = null;
+      _dorhamiOpen = false;
+      _petOpen = false;
+      _gamesOpen = true;
       _sheetOpen = false;
     });
     _sheetController.reverse();
@@ -185,6 +204,7 @@ class _AppShellState extends State<AppShell>
     setState(() {
       _dorhamiOpen = false;
       _petOpen = false;
+      _gamesOpen = false;
       _drawerSection = null;
       _mainSection = _returnSection;
       _returnSection = null;
@@ -245,6 +265,7 @@ class _AppShellState extends State<AppShell>
                 _petOpen
                     ? PetWebPage(onBack: _leaveDrawer)
                     : const SizedBox.shrink(),
+                GamesPage(onBack: _leaveDrawer),
               ],
             ),
             if (_sheetVisible)
@@ -283,6 +304,7 @@ class _AppShellState extends State<AppShell>
                     onDrawerPage: _openDrawerPage,
                     onDorhami: _openDorhami,
                     onPet: _openPet,
+                    onGames: _openGames,
                     onDemoEntry: _demoEntry,
                   ),
                 ),
@@ -307,6 +329,7 @@ class _FeaturesSheet extends StatelessWidget {
     required this.onDrawerPage,
     required this.onDorhami,
     required this.onPet,
+    required this.onGames,
     required this.onDemoEntry,
   });
 
@@ -314,6 +337,7 @@ class _FeaturesSheet extends StatelessWidget {
   final ValueChanged<Section> onDrawerPage;
   final VoidCallback onDorhami;
   final VoidCallback onPet;
+  final VoidCallback onGames;
   final VoidCallback onDemoEntry;
 
   @override
@@ -347,6 +371,7 @@ class _FeaturesSheet extends StatelessWidget {
                   onDrawerPage: onDrawerPage,
                   onDorhami: onDorhami,
                   onPet: onPet,
+                  onGames: onGames,
                   onDemoEntry: onDemoEntry,
                 ),
               ),
@@ -364,6 +389,7 @@ class _SheetContent extends StatefulWidget {
     required this.onDrawerPage,
     required this.onDorhami,
     required this.onPet,
+    required this.onGames,
     required this.onDemoEntry,
   });
 
@@ -371,6 +397,7 @@ class _SheetContent extends StatefulWidget {
   final ValueChanged<Section> onDrawerPage;
   final VoidCallback onDorhami;
   final VoidCallback onPet;
+  final VoidCallback onGames;
   final VoidCallback onDemoEntry;
 
   @override
@@ -484,7 +511,7 @@ class _SheetContentState extends State<_SheetContent> {
                   _FeatureRow(
                     icon: Icons.sports_esports_outlined,
                     title: 'بازی دونفره',
-                    onTap: widget.onDemoEntry,
+                    onTap: widget.onGames,
                   ),
                   _FeatureRow(
                     icon: Icons.question_answer_outlined,
