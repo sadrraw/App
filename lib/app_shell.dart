@@ -271,6 +271,9 @@ class _AppShellState extends State<AppShell>
       },
       child: Scaffold(
         resizeToAvoidBottomInset: false,
+        // Pet/games scenes run behind the protruding centre icon;
+        // main sections keep the flat strip above the nav bar.
+        extendBody: _showingDrawer && (_petOpen || _gamesOpen),
         body: Stack(
           children: [
             const Positioned.fill(child: PatternBackground()),
@@ -327,9 +330,20 @@ class _AppShellState extends State<AppShell>
                         ),
                         Align(
                           alignment: Alignment.bottomCenter,
-                          child: FractionalTranslation(
+                          child: Padding(
+                            // With extendBody (pet/games) keep the sheet
+                            // sitting above the nav bar as before.
+                            padding: EdgeInsets.only(
+                              bottom: (_showingDrawer &&
+                                      (_petOpen || _gamesOpen))
+                                  ? Ui.navHeight +
+                                      MediaQuery.paddingOf(context).bottom
+                                  : 0,
+                            ),
+                            child: FractionalTranslation(
                             translation: Offset(0, 1 - progress),
-                            child: child,
+                              child: child,
+                            ),
                           ),
                         ),
                       ],

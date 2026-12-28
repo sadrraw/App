@@ -60,6 +60,27 @@ void main() {
     tester.takeException();
   });
 
+  testWidgets('games scene extends behind nav, main stays flat',
+      (tester) async {
+    await pumpApp(tester);
+    // Main section: body ends above the nav bar (flat strip kept).
+    expect(tester.widget<Scaffold>(find.byType(Scaffold).first).extendBody,
+        isFalse);
+    await tester.tap(find.descendant(
+        of: find.byType(BottomNavBar), matching: find.text('امکانات')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.ensureVisible(find.text('بازی دونفره').last);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('بازی دونفره').last);
+    await tester.pump(const Duration(milliseconds: 500));
+    // Games: scene runs full height, behind the protruding centre icon.
+    expect(tester.widget<Scaffold>(find.byType(Scaffold).first).extendBody,
+        isTrue);
+    expect(tester.getBottomLeft(find.byType(GamesWebPage)).dy, 844);
+    expect(find.byType(BottomNavBar), findsOneWidget);
+    tester.takeException();
+  });
+
   testWidgets('nav bar stays fixed with keyboard inset', (tester) async {
     await pumpApp(tester);
     final before = tester.getBottomLeft(find.byType(BottomNavBar)).dy;

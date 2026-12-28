@@ -34,6 +34,9 @@ abstract final class Ui {
   static const heroRadius = BorderRadius.vertical(bottom: Radius.circular(20));
   static const navRadius = BorderRadius.all(Radius.circular(27));
   static const circle = 56.0, lift = 12.0;
+  // Nav bar height without the bottom safe-area inset:
+  // inset 4 + icon 56 + label 18.4 + padding 8 + inset 6.
+  static const navHeight = 92.4;
   static const shadow = [
     BoxShadow(color: Color(0x18D94876), blurRadius: 18, offset: Offset(0, 7)),
     BoxShadow(color: Color(0x0AD94876), blurRadius: 3, offset: Offset(0, 2)),

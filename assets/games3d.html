@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#fdeef3">
 <title>بازی دونفره | لاویک</title>
 <style>
+:root{--lavikNav:0px}
 @font-face{font-family:Vazirmatn;src:url(fonts/Vazirmatn-Regular.ttf) format('truetype');font-weight:400;font-display:swap}
 @font-face{font-family:Vazirmatn;src:url(fonts/Vazirmatn-Medium.ttf) format('truetype');font-weight:500;font-display:swap}
 @font-face{font-family:Vazirmatn;src:url(fonts/Vazirmatn-Bold.ttf) format('truetype');font-weight:700;font-display:swap}
@@ -18,7 +19,7 @@ button:disabled{opacity:.45;cursor:default}
 #app{position:fixed;top:0;left:0;right:0;height:100%;max-width:520px;margin:0 auto;overflow:hidden;background:#fdf1f5}
 .view{position:absolute;inset:0;display:flex;flex-direction:column}
 .hidden{display:none!important}
-.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px 22px;-webkit-overflow-scrolling:touch}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px calc(22px + var(--lavikNav));-webkit-overflow-scrolling:touch}
 .hub-bg{background:radial-gradient(circle at 10% 0,#ffdce8 0,transparent 40%),radial-gradient(circle at 100% 30%,#ffe8ef 0,transparent 45%),#fdf4f7}
 .head{display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 14px 6px}
 .head h1{flex:1;text-align:center;font-size:23px;font-weight:700}
@@ -70,7 +71,7 @@ button:disabled{opacity:.45;cursor:default}
 #hud{position:absolute;inset:0;pointer-events:none}
 #hud>*{position:absolute}
 #hud button,#hud .touch{pointer-events:auto}
-#panel{flex:none;margin-bottom:var(--kb,0px);background:#fdf4f7;border-radius:18px 18px 0 0;margin-top:-12px;position:relative;z-index:3;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -6px 20px #0003;min-height:0}
+#panel{flex:none;margin-bottom:var(--kb,0px);background:#fdf4f7;border-radius:18px 18px 0 0;margin-top:-12px;position:relative;z-index:3;padding:10px 12px calc(10px + max(0px,calc(var(--lavikNav) - var(--kb,0px))));display:flex;flex-direction:column;gap:8px;box-shadow:0 -6px 20px #0003;min-height:0}
 #panel:empty{display:none}
 .row{display:flex;gap:8px;align-items:center;justify-content:center}
 .row>.btn{flex:1;min-width:0;padding-inline:8px}
@@ -83,7 +84,7 @@ button:disabled{opacity:.45;cursor:default}
 .sc b{display:block;font-size:17px;color:var(--pink2);line-height:1.4}
 .sc.act{outline:3px solid var(--pink)}
 .turn{background:var(--pink);color:#fff;border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:700;text-align:center;box-shadow:0 3px 10px #0004}
-.hint{left:10px;right:10px;bottom:20px;text-align:center;color:#fff;font-size:12.5px;text-shadow:0 1px 4px #000,0 0 8px #000;line-height:1.9}
+.hint{left:10px;right:10px;bottom:calc(20px + var(--lavikNav));text-align:center;color:#fff;font-size:12.5px;text-shadow:0 1px 4px #000,0 0 8px #000;line-height:1.9}
 .banner{position:absolute;left:12px;right:12px;top:30%;text-align:center;pointer-events:none;z-index:4;animation:ban var(--d,1.8s) ease forwards}
 .banner span{display:inline-block;background:linear-gradient(180deg,#ef7ba2,#c94a74);color:#fff;font-weight:700;font-size:22px;padding:8px 22px;border-radius:20px;box-shadow:0 8px 28px #0007;border:2px solid #fff8;line-height:1.9}
 .banner.small span{font-size:15px}
@@ -101,8 +102,8 @@ button:disabled{opacity:.45;cursor:default}
 .composer input,.field{flex:1;min-width:0;border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 14px;outline:none;font-size:15px}
 .composer button{width:42px;height:42px;flex:none;border-radius:50%;background:var(--pink);display:grid;place-items:center;direction:ltr}
 .composer svg{width:20px;height:20px}
-#game[data-game=td] #panel{height:46%}
-#game.kb[data-game=td] #panel{height:66%}
+#game[data-game=td] #panel{height:calc(46% + var(--lavikNav))}
+#game.kb[data-game=td] #panel{height:calc(66% + max(0px,calc(var(--lavikNav) - var(--kb,0px))))}
 #game.kb .actions{display:none}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .opt{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px;font-size:13px;min-height:44px;line-height:1.7;overflow-wrap:anywhere}
@@ -124,7 +125,7 @@ table.frames{border-collapse:collapse;background:#fffffff2;border-radius:10px;ov
 .meter span,.pad span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;pointer-events:none;direction:rtl}
 .pad{position:relative;height:30px;border-radius:99px;background:#fff;border:1px solid var(--line);touch-action:none;direction:ltr;flex:none;overflow:hidden}
 .pad i{position:absolute;top:2px;bottom:2px;width:24px;border-radius:99px;background:#f5a9c2;left:calc(50% - 12px)}
-.ttlab{bottom:14px;width:calc(50% - 12px);background:#fffffff2;border-radius:16px;padding:7px;text-align:center;font-weight:700;font-size:14px;line-height:1.8;min-height:58px;box-shadow:0 5px 16px #0005;overflow-wrap:anywhere;border:3px solid transparent}
+.ttlab{bottom:calc(14px + var(--lavikNav));width:calc(50% - 12px);background:#fffffff2;border-radius:16px;padding:7px;text-align:center;font-weight:700;font-size:14px;line-height:1.8;min-height:58px;box-shadow:0 5px 16px #0005;overflow-wrap:anywhere;border:3px solid transparent}
 .ttlab.pick{border-color:var(--pink);background:var(--soft)}
 .ttlab small{display:block;font-size:10.5px;color:var(--pink2);font-weight:500}
 .seam{left:calc(50% - 25px);top:46%;width:50px;height:50px;display:grid;place-items:center}
@@ -132,7 +133,7 @@ table.frames{border-collapse:collapse;background:#fffffff2;border-radius:10px;ov
 .seam b{position:relative;color:#fff;font-size:15px;top:-2px}
 /* sheet */
 #sheet{position:absolute;inset:0;background:#2a0f2080;z-index:20;display:flex;align-items:flex-end}
-#sheet .box{width:100%;max-height:86%;overflow-y:auto;background:#fff7fa;border-radius:26px 26px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));animation:up .3s ease;line-height:2;font-size:13.5px;overflow-wrap:anywhere}
+#sheet .box{width:100%;max-height:86%;overflow-y:auto;background:#fff7fa;border-radius:26px 26px 0 0;padding:20px 18px calc(18px + var(--lavikNav));animation:up .3s ease;line-height:2;font-size:13.5px;overflow-wrap:anywhere}
 #sheet h3{text-align:center;font-size:19px;margin-bottom:8px}
 #sheet .big{text-align:center;font-size:34px;font-weight:700;color:var(--pink2)}
 #sheet .stat{display:flex;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px 12px;margin-top:6px}
@@ -142,6 +143,7 @@ table.frames{border-collapse:collapse;background:#fffffff2;border-radius:10px;ov
 @media(max-width:345px){.head h1{font-size:20px}.scroll{padding-inline:9px}.grid{gap:8px}.card h3{font-size:13px}.card p{font-size:10px}.score .num{font-size:32px}.sc{padding:2px 7px;font-size:11px}.opt{font-size:12px}}
 @media(max-height:620px){#game[data-game=td] #panel{height:50%}.opt{min-height:36px;padding:4px}.q{max-height:54px}}
 </style>
+<script>if(window.parent!==window||window.LavikBack)document.documentElement.style.setProperty('--lavikNav','calc(92px + env(safe-area-inset-bottom,0px))');</script>
 </head>
 <body>
 <div id="app">
@@ -853,7 +855,7 @@ GAMES.td = {
     const st = { turn:'me', phase:'choose', score:{me:0,them:0}, streak:{me:0,them:0}, done:0, skipped:0, bestStreak:0, diff:'ترکیبی', cat:'همه', card:null, pile:0, typing:false };
     const lastSaid = {};
     const pickNR = (key, arr) => { let v; do { v = pick(arr); } while (arr.length > 1 && v === lastSaid[key]); return lastSaid[key] = v; };
-    hud.innerHTML = `<div class="scorebar"><div class="sc" id="tdMe">تو<b>۰</b></div><div class="turn" id="tdTurn"></div><div class="sc" id="tdThem">پارتنر<b>۰</b></div></div><button class="pill" id="tdEnd" style="left:10px;bottom:18px">پایان بازی</button>`;
+    hud.innerHTML = `<div class="scorebar"><div class="sc" id="tdMe">تو<b>۰</b></div><div class="turn" id="tdTurn"></div><div class="sc" id="tdThem">پارتنر<b>۰</b></div></div><button class="pill" id="tdEnd" style="left:10px;bottom:calc(18px + var(--lavikNav))">پایان بازی</button>`;
     panel.innerHTML = `<div class="actions chips" id="tdDiff"></div><div class="actions chips" id="tdCat"></div><div class="actions row" id="tdAct"></div><div class="log" id="tdLog"></div>
       <div class="composer"><input id="tdIn" placeholder="پیامت را بنویس..." autocomplete="off" maxlength="300"><button id="tdSend" aria-label="ارسال"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3 20l19-8L3 4v6l11 2-11 2z"/></svg></button></div>`;
     const log = $('#tdLog'), act = $('#tdAct');
