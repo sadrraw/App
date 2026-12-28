@@ -5,7 +5,7 @@ import 'pages/dorhami_page.dart';
 import 'pages/home_page.dart';
 import 'pages/occasions_page.dart';
 import 'pages/partner_chat_page.dart';
-import 'pages/pet_page.dart';
+import 'pages/pet_web_page.dart';
 import 'pages/places_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shop_page.dart';
@@ -242,7 +242,9 @@ class _AppShellState extends State<AppShell>
                 OccasionsPage(onHome: _leaveDrawer),
                 SettingsPage(onHome: _leaveDrawer),
                 DorhamiPage(onBack: _leaveDrawer),
-                PetPage(onBack: _leaveDrawer),
+                _petOpen
+                    ? PetWebPage(onBack: _leaveDrawer)
+                    : const SizedBox.shrink(),
               ],
             ),
             if (_sheetVisible)

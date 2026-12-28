@@ -2752,8 +2752,7 @@ function initNav() {
     else if (careState.bath) exitBath();
     else if (careState.brush) endBrush();
     else if (S.sleeping) wakeUp();
-    else if (window.history.length > 1) window.history.back();
-    else toast('بازگشت به لاویک 💕');
+    else { if (window.LavikBack) window.LavikBack.postMessage('back'); else if (window.parent !== window) window.parent.postMessage('lavik-pet-back', '*'); else toast('بازگشت به لاویک 💕'); }
   };
 }
 
@@ -3006,7 +3005,7 @@ function openSelect() {
   selecting = true; Brain.mode = 'select'; Brain.stop(); setBusy(false); Brain.x = 0; Brain.z = 0; Brain.yaw = 0.3; Brain.baseY = 0; camState.targetAz = 0;
   sel.id = S.breed || 'golden'; sel.sp = BREEDS[sel.id].sp;
   $('hud').classList.add('hidden'); $('select').classList.remove('hidden');
-  $('selBack').classList.toggle('hidden', !S.breed);
+  $('selBack').classList.remove('hidden');
   $('version').style.top = '62px';
   layoutInfo.cur = null;
   buildGrid();
@@ -3166,7 +3165,7 @@ function start() {
     else if (S.breed === sel.id) { closeSelect(); rebuildPet(); refreshUI(); layout(); }
     else askName(sel.id, false);
   };
-  $('selBack').onclick = function () { SFX.click(); closeSelect(); rebuildPet(); refreshUI(); layout(); };
+  $('selBack').onclick = function () { SFX.click(); if (S.breed) { closeSelect(); rebuildPet(); refreshUI(); layout(); } else { if (window.LavikBack) window.LavikBack.postMessage('back'); else if (window.parent !== window) window.parent.postMessage('lavik-pet-back', '*'); else toast('بازگشت به لاویک 💕'); } };
   window.addEventListener('resize', function () { layout(); });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (S.breed) { careTick(); save(); } }
