@@ -18,16 +18,16 @@ class PatternBackground extends StatelessWidget {
 class _PatternPainter extends CustomPainter {
   const _PatternPainter();
 
-  static const _shadeA = Color(0x24E8A9BE);
-  static const _shadeB = Color(0x1AE8A9BE);
-  static const _cell = 58.0;
-  static const _variantCount = 14;
+  static const _shadeA = Color(0x38E8A9BE);
+  static const _shadeB = Color(0x2AE8A9BE);
+  static const _cell = 44.0;
+  static const _variantCount = 18;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.25
+      ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
@@ -46,7 +46,7 @@ class _PatternPainter extends CustomPainter {
         final y = row * _cell + _cell * 0.5 + jitterY;
         final variant = hash % _variantCount;
         final shade = ((hash ~/ _variantCount) & 1) == 0 ? _shadeA : _shadeB;
-        final scale = 0.78 + ((hash ~/ 7) % 8) * 0.043;
+        final scale = 1.0 + ((hash ~/ 7) % 8) * 0.05;
         final rotation = ((hash ~/ 13) % 8 - 4) * 0.075;
 
         paint.color = shade;
@@ -107,6 +107,18 @@ class _PatternPainter extends CustomPainter {
         break;
       case 12:
         _ticket(canvas, paint);
+        break;
+      case 14:
+        _moon(canvas, paint);
+        break;
+      case 15:
+        _paw(canvas, paint);
+        break;
+      case 16:
+        _balloon(canvas, paint);
+        break;
+      case 17:
+        _diamond(canvas, paint);
         break;
       default:
         _bag(canvas, paint);
@@ -321,6 +333,62 @@ class _PatternPainter extends CustomPainter {
       false,
       paint,
     );
+  }
+
+  void _moon(Canvas canvas, Paint paint) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(5, -7)
+        ..cubicTo(-2, -6, -6, -2, -6, 1)
+        ..cubicTo(-6, 5, -2, 8, 5, 8)
+        ..cubicTo(1, 5, -1, 2, -1, -1)
+        ..cubicTo(-1, -4, 1, -6, 5, -7)
+        ..close(),
+      paint,
+    );
+    canvas.drawCircle(const Offset(5.5, -4), 1.1, paint);
+  }
+
+  void _paw(Canvas canvas, Paint paint) {
+    canvas.drawOval(const Rect.fromLTWH(-4.5, 0, 9, 7.5), paint);
+    canvas.drawCircle(const Offset(-6.5, -2), 2, paint);
+    canvas.drawCircle(const Offset(-2.2, -4.5), 2.1, paint);
+    canvas.drawCircle(const Offset(2.2, -4.5), 2.1, paint);
+    canvas.drawCircle(const Offset(6.5, -2), 2, paint);
+  }
+
+  void _balloon(Canvas canvas, Paint paint) {
+    canvas.drawOval(const Rect.fromLTWH(-6, -9, 12, 14), paint);
+    canvas.drawPath(
+      Path()
+        ..moveTo(-1.5, 5)
+        ..lineTo(1.5, 5)
+        ..lineTo(0, 7.5)
+        ..close(),
+      paint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 7.5)
+        ..quadraticBezierTo(-2.5, 9.5, 0, 11),
+      paint,
+    );
+  }
+
+  void _diamond(Canvas canvas, Paint paint) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(-7, -3)
+        ..lineTo(-3, -7)
+        ..lineTo(3, -7)
+        ..lineTo(7, -3)
+        ..lineTo(0, 8)
+        ..close(),
+      paint,
+    );
+    canvas.drawLine(const Offset(-7, -3), const Offset(7, -3), paint);
+    canvas.drawLine(const Offset(-3, -7), const Offset(0, 8), paint);
+    canvas.drawLine(const Offset(3, -7), const Offset(0, 8), paint);
   }
 
   @override
