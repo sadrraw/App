@@ -570,7 +570,7 @@ function headPaint(br, C) {
       case 'tabby':
       case 'bengal':
       case 'tabbySoft':
-        var strength = br.pattern === 'tabbySoft' ? 0.78 : 1;
+        var strength = br.pattern === 'tabbySoft' ? 0.92 : 1;
         var fore = smooth(0.28, 0.45, y) * (smooth(0.5, 0.85, Math.sin(x * 17 + Math.sin(y * 7) * 0.8)));
         var side = smooth(0.42, 0.62, ax) * smooth(0.45, 0.85, Math.sin(y * 19 + z * 3));
         c = mixArr(c, C.dark, Math.max(fore, side) * strength);
@@ -581,7 +581,7 @@ function headPaint(br, C) {
         }
         return mixArr(c, C.light, muzzleArea * (br.pattern === 'tabbySoft' ? 0.6 : 1));
       case 'golden':
-        c = mixArr(c, C.dark, smooth(0.45, 0.95, y) * 0.42);
+        c = mixArr(c, C.dark, smooth(0.4, 0.95, y) * 0.58);
         return mixArr(c, C.light, muzzleArea * 0.9);
       case 'soft':
         return mixArr(c, C.light, muzzleArea * 0.85);
@@ -607,7 +607,7 @@ function bodyPaint(br, C) {
       case 'tabby':
       case 'tabbySoft':
         t = smooth(0.3, 0.75, Math.sin(z * 15 + Math.sin(x * 6) * 0.9)) * smooth(-0.3, 0.1, y);
-        c = mixArr(c, C.dark, t * (br.pattern === 'tabby' ? 1 : 0.72));
+        c = mixArr(c, C.dark, t * (br.pattern === 'tabby' ? 1 : 0.88));
         return mixArr(c, C.light, belly);
       case 'bengal':
         c = mixArr(c, C.light, belly * 0.85);
@@ -917,6 +917,169 @@ function buildPet(id, look) {
     rig.tail.push({ g: g, curl: T[3][k] });
   }
   rig.tailRoot = tailRoot;
+
+
+  /* ---------- breed detail layer: soft rounded markings only ----------
+     No body proportions, pivots or animation data are changed here. */
+  (function () {
+    var dh = new Builder(), dc = new Builder();
+    var light = C.light, main = C.main, dark = C.dark;
+    var cream = mixArr(main, light, 0.65), deep = mixArr(main, dark, 0.55);
+    function H(x, y, z, rx, ry, rz, col, fl) { dh.add({ c: [x, y, z], r: [rx, ry, rz], paint: col, fluff: fl || 0, fn: 36, d: 3 }); }
+    function CH(x, y, z, rx, ry, rz, col, fl) { dc.add({ c: [x, y, z], r: [rx, ry, rz], paint: col, fluff: fl || 0, fn: 40, d: 3 }); }
+    function pair(fn) { [-1, 1].forEach(fn); }
+    function cheekRuff(col, sc, fl) {
+      pair(function (sd) {
+        for (var i = 0; i < 2; i++) H(sd * sx * (0.66 + i * 0.05), -sy * (0.1 + i * 0.26), sz * (0.28 - i * 0.08), R * 0.15 * sc, R * 0.2 * sc, R * 0.09 * sc, i === 1 ? cream : col, fl * 0.45);
+      });
+    }
+    function chestBib(col, sc, fl) {
+      CH(0, -bh * 0.3, bl * 0.7, bw * 0.5 * sc, bh * 0.62 * sc, bl * 0.18, col, fl * 0.4);
+      CH(0, -bh * 0.72, bl * 0.56, bw * 0.34 * sc, bh * 0.34 * sc, bl * 0.14, cream, fl * 0.4);
+    }
+    function foreTuft(col, n, sc, fl) {
+      for (var i = 0; i < n; i++) {
+        var a = (i - (n - 1) / 2) * 0.42;
+        H(Math.sin(a) * sx * 0.42, sy * (0.88 - Math.abs(a) * 0.08), sz * 0.32, R * 0.11 * sc, R * 0.15 * sc, R * 0.11 * sc, i % 2 ? cream : col, fl);
+      }
+    }
+    function saddle(col, sc) { CH(0, bh * 0.72, -bl * 0.08, bw * 0.74 * sc, bh * 0.42, bl * 0.74, col, br.fb * 0.7); }
+    function rump(col, sc, fl) { pair(function (sd) { CH(sd * bw * 0.42, bh * 0.08, -bl * 0.86, bw * 0.42 * sc, bh * 0.5 * sc, bl * 0.3, col, fl); }); }
+    function browDots(col, sc) { pair(function (sd) { var x = sd * sx * br.ex * 0.88, y = ey + er * 1.72; H(x, y, headZ(x, y) + R * 0.015, er * 0.5 * sc, er * 0.3 * sc, er * 0.2, col, 0); }); }
+    function eyeliner(col, sc) {
+      pair(function (sd) {
+        var x = sd * sx * br.ex, y = ey + er * 0.92;
+        H(x, y, headZ(x, y) + er * 0.34, er * 0.95 * sc, er * 0.2 * sc, er * 0.24, col, 0);
+        H(sd * (sx * br.ex + er * 0.95), ey + er * 0.35, headZ(sd * sx * br.ex, ey) + er * 0.25, er * 0.42 * sc, er * 0.14 * sc, er * 0.16, col, 0);
+      });
+    }
+    function foreheadStripes(col, n, sc) {
+      for (var i = 0; i < n; i++) {
+        var x = (i - (n - 1) / 2) * sx * 0.2, y = sy * 0.62;
+        H(x, y, headZ(x, y) + R * 0.01, R * 0.035 * sc, R * 0.17 * sc, R * 0.045, col, 0);
+      }
+    }
+    function noseBridge(col, sc) { H(0, sy * 0.28, headZ(0, sy * 0.28) + R * 0.01, R * 0.055 * sc, R * 0.3 * sc, R * 0.05, col, 0); }
+    function beard(col, sc, fl) {
+      pair(function (sd) { H(sd * mw * 0.72, my - mh * 0.95, mzz - ml * 0.15, mw * 0.42 * sc, mh * 1.05 * sc, ml * 0.75, col, fl); });
+      H(0, my - mh * 1.25, mzz - ml * 0.05, mw * 0.55 * sc, mh * 0.8 * sc, ml * 0.7, col, fl);
+    }
+    function earTufts(col, sc) {
+      pair(function (sd) {
+        H(sd * sx * 0.62, sy * 0.92, sz * 0.12, R * 0.07 * sc, R * 0.24 * sc, R * 0.06, col, 0.05);
+        H(sd * sx * 0.72, sy * 0.86, sz * 0.1, R * 0.055 * sc, R * 0.17 * sc, R * 0.05, col, 0.05);
+      });
+    }
+    function sideStripes(col, n, sc) {
+      pair(function (sd) {
+        for (var i = 0; i < n; i++) CH(sd * bw * 0.94, bh * (0.42 - i * 0.1), bl * (0.42 - i * 0.34), bw * 0.16, bh * 0.42 * sc, bl * 0.09, col, 0);
+      });
+    }
+    function sideSpots(col, sc) {
+      pair(function (sd) {
+        var pts = [[0.5, 0.45], [0.12, 0.62], [-0.28, 0.5], [0.34, 0.02], [-0.08, 0.12], [-0.5, 0.05], [0.58, -0.32], [-0.36, -0.38]];
+        pts.forEach(function (q, i) {
+          CH(sd * bw * 0.96, bh * q[1], bl * q[0], bw * 0.13 * sc, bh * 0.17 * sc, bl * 0.13 * sc, col, 0);
+          if (i % 2 === 0) CH(sd * bw * 1.0, bh * q[1], bl * q[0], bw * 0.07 * sc, bh * 0.09 * sc, bl * 0.07 * sc, cream, 0);
+        });
+      });
+    }
+    switch (id) {
+      case 'golden':
+        foreTuft(deep, 3, 1, 0.06); cheekRuff(cream, 1.05, 0.07); chestBib(light, 1.1, 0.09);
+        saddle(deep, 0.92); rump(cream, 0.85, 0.08); browDots(light, 1.15); beard(cream, 0.7, 0.07);
+        break;
+      case 'husky':
+        browDots(light, 1.35); eyeliner(dark, 0.8); cheekRuff(light, 1.15, 0.07); chestBib(light, 1.15, 0.08);
+        saddle(dark, 1); sideStripes(dark, 3, 0.8); earTufts(light, 0.8); noseBridge(light, 1.1);
+        break;
+      case 'corgi':
+        browDots(hexArr(0xffd9a0), 1.3); cheekRuff(light, 0.95, 0.04); chestBib(light, 1.05, 0.04);
+        saddle(deep, 0.95); rump(light, 1.15, 0.05); noseBridge(light, 1.5); earTufts(cream, 0.65);
+        break;
+      case 'pom':
+        foreTuft(deep, 5, 1.05, 0.12); cheekRuff(light, 1.25, 0.14); chestBib(light, 1.25, 0.15);
+        saddle(deep, 0.9); rump(cream, 1, 0.14); eyeliner(dark, 0.65); earTufts(deep, 0.7);
+        break;
+      case 'shihtzu':
+        cheekRuff(light, 1.1, 0.1); beard(light, 1.25, 0.12); chestBib(light, 1.1, 0.11);
+        saddle(deep, 0.9); sideStripes(deep, 3, 0.9); browDots(light, 1); rump(cream, 0.95, 0.1);
+        break;
+      case 'poodle':
+        cheekRuff(cream, 0.8, 0.13); chestBib(cream, 0.95, 0.14); saddle(cream, 0.82);
+        eyeliner(deep, 0.6); beard(cream, 0.65, 0.12); rump(cream, 0.8, 0.13);
+        break;
+      case 'chow':
+        cheekRuff(light, 1.05, 0.12); chestBib(light, 1.05, 0.13); saddle(deep, 0.9); browDots(light, 0.9);
+        break;
+      case 'samoyed':
+        cheekRuff(light, 1.05, 0.12); chestBib(light, 1.1, 0.13); browDots(hexArr(0xe8e2f2), 1); earTufts(light, 0.75);
+        break;
+      case 'persian':
+        foreTuft(cream, 5, 1.05, 0.13); cheekRuff(light, 1.3, 0.14); chestBib(light, 1.25, 0.15);
+        eyeliner(hexArr(0xb99f83), 0.75); beard(light, 0.95, 0.13); rump(light, 1.05, 0.14); earTufts(cream, 0.8);
+        break;
+      case 'fold':
+        foreheadStripes(dark, 5, 1); cheekRuff(cream, 1.2, 0.05); chestBib(light, 1.05, 0.05);
+        sideStripes(dark, 4, 0.95); saddle(deep, 0.92); eyeliner(dark, 0.8); rump(cream, 0.9, 0.05);
+        break;
+      case 'british':
+        foreheadStripes(dark, 5, 0.9); cheekRuff(cream, 1.3, 0.04); chestBib(cream, 1.05, 0.04);
+        sideStripes(dark, 4, 0.85); saddle(deep, 0.95); eyeliner(dark, 0.9); earTufts(dark, 0.6); rump(cream, 0.95, 0.04);
+        break;
+      case 'siamese':
+        eyeliner(dark, 1); cheekRuff(cream, 0.75, 0.02); chestBib(light, 0.95, 0.02);
+        saddle(mixArr(main, dark, 0.35), 0.9); earTufts(dark, 0.9); noseBridge(dark, 1.2); rump(dark, 0.75, 0.02);
+        break;
+      case 'maine':
+        foreheadStripes(dark, 5, 1.2); cheekRuff(light, 1.3, 0.11); chestBib(light, 1.25, 0.12);
+        sideStripes(dark, 5, 1.1); saddle(deep, 0.98); eyeliner(dark, 0.95); beard(light, 0.9, 0.1); rump(deep, 1, 0.11);
+        break;
+      case 'bengal':
+        foreheadStripes(dark, 5, 1.1); eyeliner(dark, 1.15); cheekRuff(cream, 0.85, 0.02);
+        chestBib(light, 0.95, 0.02); sideSpots(dark, 1.1); saddle(deep, 0.72); noseBridge(dark, 0.8); rump(deep, 0.85, 0.02);
+        break;
+      case 'britgold':
+        foreheadStripes(dark, 5, 1); cheekRuff(light, 1.3, 0.08); chestBib(light, 1.15, 0.09);
+        sideStripes(dark, 4, 0.95); saddle(deep, 0.92); eyeliner(dark, 0.85); earTufts(deep, 0.65); rump(cream, 0.95, 0.08);
+        break;
+      case 'ragdoll':
+        eyeliner(dark, 0.9); cheekRuff(light, 1.25, 0.12); chestBib(light, 1.25, 0.13);
+        saddle(mixArr(main, dark, 0.4), 0.92); noseBridge(light, 1.4); beard(light, 0.85, 0.11); earTufts(dark, 0.8); rump(dark, 0.9, 0.12);
+        break;
+    }
+    head.add(dh.mesh()); chest.add(dc.mesh());
+
+    /* paw / leg markings, attached to each leg pivot so gait is unchanged */
+    rig.legs.forEach(function (legInfo) {
+      var lb = new Builder(), pr = legInfo.pr, pawY = legInfo.pawY;
+      function L(x, y, z, rx, ry, rz, col, fl) { lb.add({ c: [x, y, z], r: [rx, ry, rz], paint: col, fluff: fl || 0, fn: 30, d: 3 }); }
+      /* toe grooves */
+      [-0.28, 0.28].forEach(function (t) { L(t * pr, pawY + pr * 0.28, lr * 0.3 + pr * 1.08, pr * 0.07, pr * 0.3, pr * 0.12, mixArr(dark, main, 0.35), 0); });
+      var sock = null, spot = null, feather = null;
+      if (id === 'husky' || id === 'corgi' || id === 'shihtzu' || id === 'ragdoll') sock = light;
+      if (id === 'siamese') sock = dark;
+      if (id === 'golden' || id === 'pom' || id === 'persian') sock = cream;
+      if (sock) L(0, pawY + pr * 0.42, lr * 0.1, lr * 1.04, pr * 0.55, lr * 1.04, sock, br.fb * 0.4);
+      if (id === 'bengal' || id === 'maine' || id === 'fold' || id === 'british' || id === 'britgold') spot = dark;
+      if (spot) for (var i = 0; i < 3; i++) L(legInfo.side * lr * 0.88, -hipY * (0.28 + i * 0.2), lr * 0.25, lr * 0.34, lr * 0.42, lr * 0.5, spot, 0);
+      if (id === 'golden' || id === 'shihtzu' || id === 'persian' || id === 'maine' || id === 'ragdoll' || id === 'pom') feather = cream;
+      if (feather && legInfo.front) L(0, -hipY * 0.55, -lr * 0.85, lr * 0.8, hipY * 0.3, lr * 0.42, feather, 0.07);
+      if (id === 'poodle') L(0, pawY + pr * 0.5, lr * 0.1, lr * 1.35, pr * 0.8, lr * 1.35, cream, 0.15);
+      legInfo.g.add(lb.mesh());
+    });
+
+    /* tail tip / plume accent on the last tail segment */
+    if (rig.tail.length) {
+      var tipCol = light;
+      if (id === 'siamese' || id === 'ragdoll' || id === 'bengal' || id === 'maine') tipCol = dark;
+      if (id === 'golden' || id === 'pom' || id === 'persian' || id === 'shihtzu') tipCol = cream;
+      if (id === 'corgi') tipCol = light;
+      var tb2 = new Builder(), tr = 0.125 * br.tailS;
+      tb2.add({ c: [0, 0, -0.16 * br.tailS], r: [tr, tr, tr * 1.15], paint: tipCol, fluff: Math.max(0.06, br.fb * 1.1), fn: 36, d: 3 });
+      rig.tail[rig.tail.length - 1].g.add(tb2.mesh());
+    }
+  })();
 
   /* dirt smudges */
   var dirt = new THREE.Group();
@@ -1543,9 +1706,13 @@ function autonomous() {
   else if (r < 0.68) Brain.run([act('stretch', 2.2)]);
   else if (r < 0.75) Brain.run([go(rand(-0.5, 0.5), rand(0, 0.55), 0.5), act('sniff', 2), face(null)]);
   else if (r < 0.81) Brain.run([go(-0.6, -0.55), face(Math.PI + 0.25), act('look', 2.6), face(null)]);
-  else if (r < 0.89) Brain.run([act('wagHop', 1.3)]);
-  else if (r < 0.93) Brain.run([act('sneeze', 1.1)]);
-  else if (r < 0.97) Brain.run([act('sit', rand(2.5, 4)), act('stretch', 1.4)]);
+  else if (r < 0.86) Brain.run([act('wagHop', 1.3)]);
+  else if (r < 0.89) Brain.run([act('headTilt', 2.2)]);
+  else if (r < 0.92) Brain.run([act('pawLift', 1.8), act('wagBurst', 1.2)]);
+  else if (r < 0.945) Brain.run([act('lookAround', 2.6)]);
+  else if (r < 0.965) Brain.run([act(cat ? 'knead' : 'sniffGround', 2.4)]);
+  else if (r < 0.98) Brain.run([act('groomSide', 2.4), act('earTwitch', 0.9)]);
+  else if (r < 0.99) Brain.run([act('sit', rand(2.5, 4)), act('stretchYawn', 2)]);
   else Brain.run([act('rest', rand(3, 4.5)), act('shake', 1)]);
 }
 
@@ -1589,6 +1756,15 @@ var ACTIONS = {
   sleep: function (p, t) { p.lie = 1; p.hp = 0.3; p.hy = -0.45; p.hr = 0.3; p.tailCurl = 1; p.roll = 0.07; p.lid = 1; p.earBack = 0.35; p.sy = 1 + Math.sin(t * 1.7) * 0.035; },
   wake: function (p, t, k) { var o = Math.sin(k * Math.PI); if (k < 0.5) { p.bow = o * 1.1; p.lid = 1 - k; p.tailLift = o; } else { p.mouth = o * 1.6; p.hp = -0.4 * o; p.lid = o * 0.8; } },
   swallow: function (p, t) { p.hp = -0.2; p.lid = 0.6 + Math.sin(t * 3) * 0.1; p.mouth = 0.3 + Math.sin(t * 8) * 0.25; },
+  headTilt: function (p, t, k) { var o = smooth(0, 0.18, k) * (1 - smooth(0.82, 1, k)); var side = Math.sin(k * Math.PI * 2) > 0 ? 1 : -1; p.hr = side * 0.45 * o; p.hp = -0.12 * o; p.hy = side * 0.18 * o; p.earBack = -0.15 * o; Brain.wagAmp = 0.55; Brain.wagSpeed = 10; },
+  pawLift: function (p, t, k) { var o = smooth(0, 0.2, k) * (1 - smooth(0.8, 1, k)); p.fr = -0.95 * o + Math.sin(t * 6) * 0.12 * o; p.frz = -0.18 * o; p.hr = 0.22 * o; p.hp = -0.08 * o; p.mouth = 0.55 * o; p.roll = 0.05 * o; },
+  lookAround: function (p, t, k) { p.hy = Math.sin(t * 1.7) * 0.62; p.hp = -0.14 + Math.sin(t * 2.6) * 0.14; p.hr = Math.sin(t * 1.7 + 1.2) * 0.16; p.earBack = -0.1; },
+  wagBurst: function (p, t, k) { var o = Math.sin(k * Math.PI); Brain.wagAmp = 0.95; Brain.wagSpeed = 19; p.spin = Math.sin(t * 9) * 0.14 * o; p.y = Math.abs(Math.sin(t * 7)) * 0.09 * o; p.mouth = 0.85; p.hr = Math.sin(t * 9) * 0.12 * o; },
+  knead: function (p, t) { p.sit = 0.45; p.fl = -0.55 + Math.max(0, Math.sin(t * 6)) * -0.5; p.fr = -0.55 + Math.max(0, -Math.sin(t * 6)) * -0.5; p.hp = 0.22; p.lid = 0.65; p.tailLift = 0.5; p.sy = 1 + Math.sin(t * 6) * 0.012; },
+  groomSide: function (p, t) { p.sit = 0.7; p.hy = 0.85; p.hp = 0.34 + Math.sin(t * 8) * 0.1; p.hr = -0.3; p.mouth = 0.45 + Math.sin(t * 8) * 0.3; p.lid = 0.6; p.tailCurl = 0.5; },
+  sniffGround: function (p, t) { p.bow = 0.55; p.hp = 0.62 + Math.sin(t * 15) * 0.05; p.hy = Math.sin(t * 2.1) * 0.42; p.tailLift = 0.45; p.fr = Math.sin(t * 4) * 0.18; },
+  stretchYawn: function (p, t, k) { var o = smooth(0, 0.25, k) * (1 - smooth(0.75, 1, k)); var y = Math.sin(clamp((k - 0.35) / 0.5, 0, 1) * Math.PI); p.bow = o; p.hp = -0.3 * o; p.mouth = y * 1.6; p.lid = Math.max(o * 0.6, y * 0.9); p.tailLift = 0.6 * o; p.earBack = y * 0.45; },
+  earTwitch: function (p, t, k) { var o = Math.sin(k * Math.PI); p.earBack = Math.sin(t * 26) * 0.35 * o; p.hr = Math.sin(t * 13) * 0.08 * o; p.hy = Math.sin(t * 3) * 0.2 * o; },
   stand: function (p, t) { p.hr = Math.sin(t * 1.5) * 0.1; }
 };
 function puffAt(type, n) { if (pet) burst(type, Brain.x, pet.dims.headY * pet.root.scale.x, Brain.z + 0.4, n, 0.2, 0.3, 0.9); }
@@ -1745,7 +1921,7 @@ function applyPose(rig, dt, x, z, yaw, baseY) {
   rig.head.position.set(hx, hyy - fold * d.R * 0.22 - Math.max(0, Q.bow) * d.R * 0.12 + Math.sin(time * 2.6 - 0.6) * 0.006, hb.z + Math.max(0, Q.bow) * 0.04);
   /* ears */
   B2.earT -= dt;
-  if (B2.earT <= 0) { B2.earT = rand(1.8, 5); B2.earFlick = 0.3; }
+  if (B2.earT <= 0) { B2.earT = rand(1.2, 3.8); B2.earFlick = 0.34; }
   if (B2.earFlick > 0) B2.earFlick -= dt;
   var flop = rig.br.ear === 'flop' || rig.br.ear === 'long' || rig.br.ear === 'poodle';
   for (i = 0; i < rig.ears.length; i++) {
