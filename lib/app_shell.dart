@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'pages/chatbot_page.dart';
 import 'pages/dorhami_page.dart';
-import 'pages/games_page.dart';
+import 'pages/games_web_page.dart';
 import 'pages/home_page.dart';
 import 'pages/occasions_page.dart';
 import 'pages/partner_chat_page.dart';
@@ -265,7 +265,7 @@ class _AppShellState extends State<AppShell>
                 _petOpen
                     ? PetWebPage(onBack: _leaveDrawer)
                     : const SizedBox.shrink(),
-                GamesPage(onBack: _leaveDrawer),
+                GamesWebPage(onBack: _leaveDrawer),
               ],
             ),
             if (_sheetVisible)

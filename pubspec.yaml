@@ -44,6 +44,7 @@ flutter:
     - assets/pet3d-poki-final2.html
     - assets/pet3d-poki-final3.html
     - assets/pet3d-poki-final4.html
+    - assets/games3d.html
   fonts:
     - family: Vazirmatn
       fonts:
