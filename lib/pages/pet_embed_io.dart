@@ -18,7 +18,7 @@ class _PetEmbedState extends State<_PetEmbed> {
       'LavikBack',
       onMessageReceived: (_) => widget.onBack(),
     )
-    ..loadFlutterAsset('assets/pet3d-poki-final3.html');
+    ..loadFlutterAsset('assets/pet3d-poki-final4.html');
 
   @override
   Widget build(BuildContext context) {

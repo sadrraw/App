@@ -12,7 +12,7 @@ void _register() {
   _registered = true;
   ui_web.platformViewRegistry.registerViewFactory('lavik-pet', (int viewId) {
     final iframe = web.HTMLIFrameElement()
-      ..src = 'assets/assets/pet3d-poki-final3.html'
+      ..src = 'assets/assets/pet3d-poki-final4.html'
       ..style.border = 'none'
       ..style.width = '100%'
       ..style.height = '100%';
