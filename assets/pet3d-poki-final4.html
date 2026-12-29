@@ -1972,8 +1972,7 @@ function feed(id) {
     return;
   }
   if (!spend(f.price)) return;
-  setBusy(true); Brain.run(bowlStance(SPOT.food).concat([act('sniff',1.2)]));
-  effort('غذا دادن 🍗','سه بار لقمه را در ظرف بگذار تا شروع به خوردن کند',3,'🍗 لقمه بگذار',function(){ feedServe(f); }); return;
+  feedServe(f); return;
 }
 function feedServe(f){
   setBowlFood(f.id); setBusy(true);
@@ -2005,8 +2004,7 @@ function drink(id) {
   R3.room.waterMat.color.setHex(f.color);
   if (S.stats.water > 92) { setBusy(true); Brain.run(bowlStance(SPOT.water).concat([act('refuse', 2), call(function () { setBusy(false); }), face(null)])); return; }
   if (!spend(f.price)) return;
-  setBusy(true); Brain.run(bowlStance(SPOT.water).concat([act('sniff',1.2)]));
-  effort('آب دادن 💧','سه بار ظرف را پر کن تا بنوشد',3,'💧 ظرف را پر کن',function(){ drinkServe(f); }); return;
+  drinkServe(f); return;
 }
 function drinkServe(f){
   setBusy(true);
@@ -2027,7 +2025,7 @@ function giveMedicine() {
   if (!S.sick) { toast('حالش خوبه؛ دارو لازم نیست 💚'); return; }
   if (!interrupt()) return;
   if (S.meds < 1) { toast('اول از فروشگاه دارو بخر 💊'); return; }
-  S.meds--; setBusy(true); effort('دارو دادن 💊','دو بار آرام دارو را بده',2,'💊 دارو بده',function(){ medicineServe(); }); return;
+  S.meds--; medicineServe(); return;
 }
 function medicineServe(){ setBusy(true);
   Brain.run([go(0, 0.35), face(null), act('swallow', 2.2), call(function () { puffAt('sparkle', 10); SFX.star(); }), act('rest', 3.5), act('shake', 1), call(function () {
@@ -2043,9 +2041,10 @@ function toiletTick() {
   S.litter.last = Date.now(); S.litter.due = Date.now() + toiletGap();
   Brain.run([go(floorTime ? 0.62 : 0.76, t.z, 0.9), face(null), call(function () { if (!floorTime) Brain.baseY = 0.08; }), act('toilet', 3.2), call(function () { useToiletState(); refreshUI(); save(); }), act('dig', 1.2), call(function () { Brain.baseY = 0; setBusy(false); }), go(0, 0.2), face(null), act('shake', 0.8)]);
 }
+var litterScrub=0;
 function cleanLitter() {
   var had = S.litter.dirty || S.litter.stain;
-  if (had && !cleanLitter._done) { closePanel(); effort('تمیز کردن 🧹','پنج بار بکش و تمیز کن',5,'🧹 تمیز کن',function(){ cleanLitter._done=true; cleanLitter(); cleanLitter._done=false; }); return; }
+  if (had && !cleanLitter._done) { closePanel(); litterScrub=0; toast('انگشتت را چند بار روی ظرف خاک بکش تا تمیز شود 🧹'); return; }
   if (had) {
     var p = S.litter.stain ? SPOT.stain : SPOT.litter;
     burst('sparkle', p.x, 0.4, p.z, 12, 0.22, 0.35, 1);
@@ -2878,6 +2877,12 @@ function onMove(x, y) {
   var dx = x - input.x, dy = y - input.y, dist = Math.sqrt(dx * dx + dy * dy);
   input.x = x; input.y = y; input.moved += dist;
   if (Game) { if (Game.kind === 'hearts') heartsAim(x, y); return; }
+  if (input.zone === 'litter' && (S.litter.dirty || S.litter.stain)) {
+    litterScrub += dist;
+    if (litterScrub % 60 < dist) { var lp = S.litter.stain ? SPOT.stain : SPOT.litter; burst('sparkle', lp.x, 0.3, lp.z, 3, 0.15, 0.2, 0.7); SFX.click(); vibe(10); }
+    if (litterScrub >= 360) { litterScrub = 0; cleanLitter._done = true; cleanLitter(); cleanLitter._done = false; input.zone = 'bg'; }
+    return;
+  }
   if (input.moved < 9) return;
   if (input.zone === 'bg') {
     input.orbiting = true;
