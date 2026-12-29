@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=overlays-content">
 <meta name="theme-color" content="#fdeef3">
 <title>بازی دونفره | لاویک</title>
 <style>
@@ -770,12 +770,12 @@ function loop(now) {
 function fitViewport() {
   const vv = window.visualViewport;
   const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-  const embedded = window.parent !== window;
-  // Embedded: the app viewport already ends above the keyboard, so the
-  // panel must not lift by kb again; report kb so the app keeps its
-  // bottom navigation fixed at the physical screen bottom.
-  document.documentElement.style.setProperty('--kb', (embedded ? 0 : kb) + 'px');
-  if (embedded) { try { window.parent.postMessage('lavik-kb:' + Math.round(kb), '*'); } catch (e) {} }
+  // Keyboard overlays the page (overlays-content): lift the chat panel
+  // to just above it. The iframe already ends above the app bottom
+  // navigation (~92px), so subtract that. If a browser instead shrinks
+  // the layout, kb here is ~0, the panel stays at the iframe bottom
+  // (keyboard top) and the app pushes its nav bar back down itself.
+  document.documentElement.style.setProperty('--kb', Math.max(0, kb - 92) + 'px');
   window.scrollTo(0,0);
   const a = document.activeElement;
   $('#game').classList.toggle('kb', !!(a && a.tagName === 'INPUT' && vv && vv.height < screen.height*.7));

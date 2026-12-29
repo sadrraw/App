@@ -38,5 +38,7 @@ class _PetEmbedState extends State<_PetEmbed> {
 }
 
 Widget buildPetEmbed(VoidCallback onBack,
-        {bool hidden = false, bool covered = false}) =>
+        {bool hidden = false,
+        bool covered = false,
+        ValueChanged<double>? onKeyboardInset}) =>
     _PetEmbed(onBack: onBack, hidden: hidden, covered: covered);

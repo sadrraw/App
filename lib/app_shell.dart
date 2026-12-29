@@ -288,7 +288,7 @@ class _AppShellState extends State<AppShell>
       child: ValueListenableBuilder<double>(
         valueListenable: _gamesKeyboardInset,
         builder: (context, gamesKb, _) {
-          final kb = _pageIndex == 9 ? gamesKb : 0.0;
+          final kb = (_pageIndex == 8 || _pageIndex == 9) ? gamesKb : 0.0;
           return Scaffold(
             resizeToAvoidBottomInset: false,
             // Body ends above the nav bar: on web the pet/games iframe
@@ -338,6 +338,8 @@ class _AppShellState extends State<AppShell>
                             onBack: _leaveDrawer,
                             hidden: _pageIndex != 8,
                             covered: _sheetVisible,
+                            onKeyboardInset: (v) =>
+                                _gamesKeyboardInset.value = v,
                           )
                         : const SizedBox.shrink(),
                     _gamesEverOpened
@@ -638,6 +640,11 @@ class _SheetContentState extends State<_SheetContent> {
                     icon: Icons.settings_outlined,
                     title: 'تنظیمات',
                     onTap: () => widget.onDrawerPage(Section.settings),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: Ui.xs),
+                    child: Text('نسخه تست kbpet',
+                        textAlign: TextAlign.center, style: Ui.note),
                   ),
                 ],
               ),

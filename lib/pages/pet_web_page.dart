@@ -12,17 +12,20 @@ class PetWebPage extends StatelessWidget {
       {super.key,
       required this.onBack,
       this.hidden = false,
-      this.covered = false});
+      this.covered = false,
+      this.onKeyboardInset});
 
   final VoidCallback onBack;
   final bool hidden;
   final bool covered;
+  final ValueChanged<double>? onKeyboardInset;
 
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
       color: const Color(0xFFFDF1F5),
-      child: buildPetEmbed(onBack, hidden: hidden, covered: covered),
+      child: buildPetEmbed(onBack,
+          hidden: hidden, covered: covered, onKeyboardInset: onKeyboardInset),
     );
   }
 }

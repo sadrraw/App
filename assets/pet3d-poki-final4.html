@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=overlays-content">
 <meta name="theme-color" content="#ffffff">
 <title>پت مشترک · لاویک</title>
 <link rel="icon" href="data:,">
@@ -345,7 +345,7 @@ function offlineCatchUp() {
       st.water = Math.max(st.water - RATE.water * h * (asleep ? 0.45 : 1), Math.min(st.water, floor));
       st.happy = Math.max(st.happy - RATE.happy * h * (asleep ? 0.4 : 1), Math.min(st.happy, floor + 4));
       st.clean = Math.max(st.clean - RATE.clean * h, Math.min(st.clean, floor));
-      st.energy = S.sleeping ? Math.min(100, st.energy + 12 * h) : Math.max(st.energy - RATE.energy * h, Math.min(st.energy, floor));
+      st.energy = S.sleeping ? Math.min(100, st.energy + 60 * h) : Math.max(st.energy - RATE.energy * h, Math.min(st.energy, floor));
     }
     if (now >= S.litter.due) {
       var uses = Math.min(2, 1 + Math.floor((now - S.litter.due) / (11 * HOUR)));
@@ -368,7 +368,7 @@ function careTick() {
   var sec = clamp((now - lastCare) / 1000, 0, 120); lastCare = now;
   var h = sec / 3600, st = S.stats;
   if (S.sleeping) {
-    st.energy += sec * 12 / 3600;
+    st.energy += sec * 60 / 3600;
     st.full -= RATE.full * 0.55 * h; st.water -= RATE.water * 0.45 * h;
   } else {
     st.full -= RATE.full * h; st.water -= RATE.water * h; st.energy -= RATE.energy * h;
@@ -1429,7 +1429,7 @@ function spawn(type, x, y, z, vx, vy, vz, life, size, grav) {
   if (!p) return;
   p.s.material.map = PTEX[type] || PTEX.heart;
   p.s.position.set(x, y, z); p.vx = vx; p.vy = vy; p.vz = vz; p.life = p.max = life; p.size = size; p.g = grav || 0; p.wob = Math.random() * 6;
-  p.s.visible = true;
+  p.s.scale.set(size * 0.3, size * 0.3, 1); p.s.visible = true;
 }
 function burst(type, x, y, z, n, size, spread, up, grav) {
   for (var i = 0; i < n; i++) spawn(type, x + rand(-spread, spread), y + rand(-spread, spread) * 0.5, z + rand(-spread, spread) * 0.5, rand(-0.6, 0.6), rand(0.2, 1) * (up || 1), rand(-0.3, 0.6), rand(0.7, 1.4), size * rand(0.7, 1.2), grav);
@@ -1907,7 +1907,7 @@ function refreshUI() {
   statEls.forEach(function (s) {
     var v = Math.round(pct(S.stats[s.key]));
     s.v.textContent = fa(v) + '٪';
-    s.i.style.width = v + '%';
+    s.i.style.width = pct(S.stats[s.key]) + '%';
     s.i.style.background = v < 28 ? '#e8505a' : s.color;
   });
   $('heartsVal').textContent = fa(S.hearts);
@@ -2186,7 +2186,7 @@ function tickleAt(point) {
 }
 var taps = [];
 function tapPet() {
-  if (S.sleeping) { SFX.sleep(); spawn('z', Brain.x, 1.2, Brain.z + 0.4, 0.1, 0.4, 0, 1.6, 0.25); return; }
+  if (S.sleeping) { SFX.sleep(); spawn('z', Brain.x, 1.2, Brain.z + 0.4, 0.1, 0.4, 0, 1.6, 0.13); return; }
   if (careState.busy) return;
   var n = Date.now(); taps.push(n); while (taps.length && n - taps[0] > 1300) taps.shift();
   Brain.petting = 0; Brain.tickle = 0;
@@ -3098,8 +3098,8 @@ function updateAmbient(dt, time) {
   if (thermo.visible) thermo.position.set(Brain.x + 0.72, pet.dims.headY * petScale() + 0.3, Brain.z + 1.15);
   fxT -= dt;
   if (fxT <= 0) {
-    fxT = 1.1;
-    if (S.sleeping && pet && !Brain.moving) { pet.head.getWorldPosition(_a); spawn('z', _a.x + 0.25, _a.y + 0.35, _a.z + 0.3, 0.14, 0.3, 0, 2.2, 0.22); }
+    fxT = 1.7;
+    if (S.sleeping && pet && !Brain.moving) { pet.head.getWorldPosition(_a); spawn('z', _a.x + 0.25, _a.y + 0.35, _a.z + 0.3, 0.14, 0.3, 0, 2.2, 0.12); }
   }
   r.duck.position.y = 0.35 + Math.sin(time * 2.4) * 0.015;
   if (careState.bath && Math.random() < dt * 2.5) spawn('bubble', rand(-0.7, 0.7), 0.45, rand(-0.2, 0.7), 0, rand(0.15, 0.4), 0, 2, rand(0.09, 0.18));
@@ -3200,5 +3200,5 @@ try { start(); } catch (e) {
 
 })();
 </script>
-<script>(function(){function f(){var vv=window.visualViewport;var kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;document.documentElement.style.setProperty('--kb',kb+'px');window.scrollTo(0,0);}if(window.visualViewport)window.visualViewport.addEventListener('resize',f);window.addEventListener('resize',f);f();})();</script></body>
+<script>(function(){function f(){var vv=window.visualViewport;var kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;document.documentElement.style.setProperty('--kb',Math.max(0,kb-92)+'px');window.scrollTo(0,0);}if(window.visualViewport)window.visualViewport.addEventListener('resize',f);window.addEventListener('resize',f);f();})();</script></body>
 </html>
