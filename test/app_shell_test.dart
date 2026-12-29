@@ -60,7 +60,7 @@ void main() {
     tester.takeException();
   });
 
-  testWidgets('games scene extends behind nav, main stays flat',
+  testWidgets('games stay above nav and nav taps work',
       (tester) async {
     await pumpApp(tester);
     // Main section: body ends above the nav bar (flat strip kept).
@@ -73,10 +73,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('بازی دونفره').last);
     await tester.pump(const Duration(milliseconds: 500));
-    // Games: scene runs full height, behind the protruding centre icon.
+    // Games end above the nav bar so the iframe cannot cover it.
     expect(tester.widget<Scaffold>(find.byType(Scaffold).first).extendBody,
-        isTrue);
-    expect(tester.getBottomLeft(find.byType(GamesWebPage)).dy, 844);
+        isFalse);
+    expect(tester.getBottomLeft(find.byType(GamesWebPage)).dy,
+        lessThan(tester.getTopLeft(find.byType(BottomNavBar)).dy + 30));
+    expect(find.byType(BottomNavBar), findsOneWidget);
+    // Nav taps still work from inside games.
+    await tester.tap(find.descendant(
+        of: find.byType(BottomNavBar), matching: find.text('چی بگم')));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(BottomNavBar), findsOneWidget);
     tester.takeException();
   });

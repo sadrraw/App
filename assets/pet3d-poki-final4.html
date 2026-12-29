@@ -117,7 +117,6 @@ input{user-select:text;-webkit-user-select:text}
 }
 .overlay{padding-bottom:var(--kb,0px)}
 </style>
-<script>if(window.parent!==window||window.LavikBack)document.documentElement.style.setProperty('--lavikNav','calc(92px + env(safe-area-inset-bottom,0px))');</script>
 </head>
 <body>
 <div id="app">
@@ -2772,7 +2771,7 @@ function layout() {
   } else {
     top = 128;
     var box = !$('panel').classList.contains('hidden') ? $('panel') : (!$('gameHud').classList.contains('hidden') ? $('gameHud') : $('nav'));
-    bottom = box.offsetHeight + 10 + (window.parent!==window||window.LavikBack ? 92 : 0);
+    bottom = box.offsetHeight + 10;
     camState.needW = Game ? 3.0 : 3.3; camState.needH = Game && Game.kind === 'hearts' ? 3.5 : 2.3;
     camState.ty = Game && Game.kind === 'hearts' ? 1.35 : 0.8;
     if (careState.bath || careState.brush || panel.open === 'clothes' || panel.open === 'shop' && panel.tab.shop === 'wear') { camState.needW = 2.7; camState.needH = 2.85; camState.ty = 1.0; }
