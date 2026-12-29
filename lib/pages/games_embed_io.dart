@@ -23,6 +23,7 @@ class _GamesEmbedState extends State<_GamesEmbed> {
 
   @override
   Widget build(BuildContext context) {
+    if (WebViewPlatform.instance == null) return const SizedBox.expand();
     return Visibility(visible: !widget.hidden, maintainState: true, maintainAnimation: true, maintainSize: true, child: WebViewWidget(controller: _controller));
   }
 }

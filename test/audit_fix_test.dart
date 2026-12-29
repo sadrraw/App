@@ -62,7 +62,11 @@ void main() {
     await tester.tap(find.text('بازی دونفره').last);
     await tester.pump(const Duration(milliseconds: 500));
     await tapNav(tester, 'چی بخرم');
-    await tapNav(tester, 'امکانات'); // back to kept games
+    await tapNav(tester, 'امکانات'); // list opens; choose kept games
+    await tester.ensureVisible(find.text('بازی دونفره').last);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('بازی دونفره').last);
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.binding.handlePopRoute();
     await tester.pump(const Duration(milliseconds: 500));
     // Shop list visible again.

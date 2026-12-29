@@ -132,11 +132,8 @@ class _AppShellState extends State<AppShell>
   }
 
   void _toggleSheet() {
-    if (_drawerOpen && !_showingDrawer && !_sheetOpen) {
-      _clearTransientUi();
-      setState(() => _showingDrawer = true);
-      return;
-    }
+    // امکانات always opens the list to choose a section; a kept
+    // section's state survives and its row returns to it.
     if (_sheetOpen) {
       _closeSheet();
       return;
@@ -317,10 +314,10 @@ class _AppShellState extends State<AppShell>
                     child: child,
                   ),
                 _petEverOpened
-                    ? PetWebPage(onBack: _leaveDrawer, hidden: _sheetVisible)
+                    ? PetWebPage(onBack: _leaveDrawer, hidden: _sheetVisible || _pageIndex != 8)
                     : const SizedBox.shrink(),
                 _gamesEverOpened
-                    ? GamesWebPage(onBack: _leaveDrawer, hidden: _sheetVisible)
+                    ? GamesWebPage(onBack: _leaveDrawer, hidden: _sheetVisible || _pageIndex != 9)
                     : const SizedBox.shrink(),
               ],
             ),
@@ -338,9 +335,18 @@ class _AppShellState extends State<AppShell>
                         Positioned.fill(
                           child: Opacity(
                             opacity: .32 * progress,
-                            child: GestureDetector(
+                            // Listener, not a tap recognizer: a scrim
+                            // tap recognizer can steal sheet row taps
+                            // in the gesture arena. Only taps above
+                            // the sheet (top ~22%) close it.
+                            child: Listener(
                               behavior: HitTestBehavior.opaque,
-                              onTap: _closeSheet,
+                              onPointerDown: (d) {
+                                if (d.position.dy <
+                                    MediaQuery.sizeOf(context).height * 0.22) {
+                                  _closeSheet();
+                                }
+                              },
                               child: const ColoredBox(color: Ui.ink),
                             ),
                           ),
