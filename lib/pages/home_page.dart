@@ -4,52 +4,82 @@ import '../theme.dart';
 import '../widgets/bottom_nav_bar.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.onOpen});
+  const HomePage({
+    super.key,
+    required this.onOpen,
+    required this.onDorhami,
+    required this.onOccasions,
+    required this.onPet,
+    required this.onGames,
+    required this.onDemoEntry,
+  });
 
   final ValueChanged<Section> onOpen;
+  final VoidCallback onDorhami;
+  final VoidCallback onOccasions;
+  final VoidCallback onPet;
+  final VoidCallback onGames;
+  final VoidCallback onDemoEntry;
 
   static const _features = [
     (
       label: 'دورهمی',
       icon: Icons.groups_outlined,
-      section: Section.settings,
+      action: 'dorhami',
     ),
     (
       label: 'چت با پارتنر',
       icon: Icons.chat_bubble_outline_rounded,
-      section: Section.occasions,
+      action: 'partner',
     ),
     (
       label: 'مناسبت‌ها',
       icon: Icons.event_outlined,
-      section: Section.settings,
+      action: 'occasions',
     ),
     (
       label: 'پت مشترک',
       icon: Icons.pets_outlined,
-      section: Section.settings,
+      action: 'pet',
     ),
     (
       label: 'بازی دونفره',
       icon: Icons.sports_esports_outlined,
-      section: Section.settings,
+      action: 'games',
     ),
     (
       label: 'سؤال روزانه',
       icon: Icons.help_outline_rounded,
-      section: Section.settings,
+      action: 'demo',
     ),
     (
       label: 'خاطره‌ها',
       icon: Icons.auto_stories_outlined,
-      section: Section.settings,
+      action: 'demo',
     ),
     (
       label: 'شمارش روزهای رابطه',
       icon: Icons.calendar_month_outlined,
-      section: Section.settings,
+      action: 'demo',
     ),
   ];
+
+  void _openFeature(String action) {
+    switch (action) {
+      case 'dorhami':
+        onDorhami();
+      case 'partner':
+        onOpen(Section.occasions);
+      case 'occasions':
+        onOccasions();
+      case 'pet':
+        onPet();
+      case 'games':
+        onGames();
+      default:
+        onDemoEntry();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +156,7 @@ class HomePage extends StatelessWidget {
                               child: _FeatureTile(
                                 label: _features[j].label,
                                 icon: _features[j].icon,
-                                onTap: () => onOpen(_features[j].section),
+                                onTap: () => _openFeature(_features[j].action),
                               ),
                             ),
                           ],

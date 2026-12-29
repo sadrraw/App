@@ -115,6 +115,9 @@ class _AppShellState extends State<AppShell>
     setState(() {
       _showingDrawer = false;
       _mainSection = section;
+      // Back from a kept امکانات section returns to the latest main
+      // section the user visited, not a stale earlier one.
+      if (_drawerOpen) _returnSection = section;
     });
   }
 
@@ -124,6 +127,7 @@ class _AppShellState extends State<AppShell>
     setState(() {
       _showingDrawer = false;
       _mainSection = null;
+      if (_drawerOpen) _returnSection = null;
     });
   }
 
@@ -165,7 +169,7 @@ class _AppShellState extends State<AppShell>
     }
 
     setState(() {
-      _returnSection ??= _mainSection;
+      if (!_showingDrawer) _returnSection = _mainSection;
       _drawerSection = section;
       _dorhamiOpen = false;
       _petOpen = false;
@@ -179,7 +183,7 @@ class _AppShellState extends State<AppShell>
   void _openDorhami() {
     _clearTransientUi();
     setState(() {
-      _returnSection ??= _mainSection;
+      if (!_showingDrawer) _returnSection = _mainSection;
       _drawerSection = null;
       _dorhamiOpen = true;
       _petOpen = false;
@@ -193,7 +197,7 @@ class _AppShellState extends State<AppShell>
   void _openPet() {
     _clearTransientUi();
     setState(() {
-      _returnSection ??= _mainSection;
+      if (!_showingDrawer) _returnSection = _mainSection;
       _drawerSection = null;
       _dorhamiOpen = false;
       _petOpen = true;
@@ -208,7 +212,7 @@ class _AppShellState extends State<AppShell>
   void _openGames() {
     _clearTransientUi();
     setState(() {
-      _returnSection ??= _mainSection;
+      if (!_showingDrawer) _returnSection = _mainSection;
       _drawerSection = null;
       _dorhamiOpen = false;
       _petOpen = false;
@@ -235,9 +239,10 @@ class _AppShellState extends State<AppShell>
 
   void _demoEntry() {
     _clearTransientUi();
+    final wasSheet = _sheetVisible;
     _closeSheet();
 
-    Future<void>.delayed(const Duration(milliseconds: 260), () {
+    Future<void>.delayed(Duration(milliseconds: wasSheet ? 260 : 0), () {
       if (!mounted) return;
       notice(
         context,
@@ -284,11 +289,23 @@ class _AppShellState extends State<AppShell>
                 // navigation itself stays fixed at the screen bottom.
                 // The pet/games iframes handle the keyboard internally.
                 for (final child in <Widget>[
-                HomePage(onOpen: _open),
+                HomePage(
+                  onOpen: _open,
+                  onDorhami: _openDorhami,
+                  onOccasions: () => _openDrawerPage(Section.occasions),
+                  onPet: _openPet,
+                  onGames: _openGames,
+                  onDemoEntry: _demoEntry,
+                ),
                 ShopPage(onHome: _home, onAsk: () => _open(Section.chat)),
                 PlacesPage(onHome: _home),
                 ChatbotPage(onHome: _home, onOpen: _open),
-                PartnerChatPage(onHome: _home),
+                PartnerChatPage(
+                  onHome: _home,
+                  onPet: _openPet,
+                  onGames: _openGames,
+                  onOccasions: () => _openDrawerPage(Section.occasions),
+                ),
                 OccasionsPage(onHome: _leaveDrawer),
                 SettingsPage(onHome: _leaveDrawer),
                 DorhamiPage(onBack: _leaveDrawer),

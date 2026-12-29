@@ -7,9 +7,18 @@ import '../theme.dart';
 import '../widgets/photo_viewer.dart';
 
 class PartnerChatPage extends StatefulWidget {
-  const PartnerChatPage({super.key, required this.onHome});
+  const PartnerChatPage({
+    super.key,
+    required this.onHome,
+    required this.onPet,
+    required this.onGames,
+    required this.onOccasions,
+  });
 
   final VoidCallback onHome;
+  final VoidCallback onPet;
+  final VoidCallback onGames;
+  final VoidCallback onOccasions;
 
   @override
   State<PartnerChatPage> createState() => _PartnerChatPageState();
@@ -93,6 +102,20 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
 
   void _comingSoon() {
     _showSnack('به‌زودی');
+  }
+
+  void _openFeature(String label) {
+    setState(() => _featuresExpanded = false);
+    switch (label) {
+      case 'پت مشترک':
+        widget.onPet();
+      case 'بازی دونفره':
+        widget.onGames();
+      case 'مناسبت‌ها':
+        widget.onOccasions();
+      default:
+        _comingSoon();
+    }
   }
 
   Future<void> _copyInviteCode() async {
@@ -1344,7 +1367,7 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
                       final feature = _features[index];
 
                       return InkWell(
-                        onTap: _comingSoon,
+                        onTap: () => _openFeature(feature.label),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,

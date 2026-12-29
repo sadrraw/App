@@ -152,7 +152,8 @@ class _ChatMessage {
   final _ChatUser sender;
   final String time;
   final _MessageKind kind;
-  final String text;
+  String text;
+  bool edited = false;
   final String? photoAsset;
   final int voiceSeconds;
 
@@ -297,6 +298,10 @@ class _DorhamiPageState extends State<DorhamiPage>
     null,
     null,
   ];
+
+  final List<_ChatMessage?> _editing = <_ChatMessage?>[null, null];
+
+  _ChatMessage? get _currentEditing => _editing[_selectedTab];
 
   final Set<String> _blockedUsers = <String>{};
 
@@ -516,6 +521,30 @@ class _DorhamiPageState extends State<DorhamiPage>
 
     _textController.clear();
 
+    final editing = _currentEditing;
+    if (editing != null) {
+      setState(() {
+        editing.text = value;
+        editing.edited = true;
+        _editing[_selectedTab] = null;
+        _replies[_selectedTab] = null;
+        // Keep quotes of this message in sync with the new text.
+        for (final room in _rooms) {
+          for (final item in room) {
+            if (item.quote?.id == editing.id) {
+              item.quote = editing.toQuote();
+            }
+          }
+        }
+        for (int i = 0; i < _replies.length; i++) {
+          if (_replies[i]?.id == editing.id) {
+            _replies[i] = editing.toQuote();
+          }
+        }
+      });
+      return;
+    }
+
     _sendMessage(
       kind: _MessageKind.text,
       text: value,
@@ -564,11 +593,38 @@ class _DorhamiPageState extends State<DorhamiPage>
   void _replyTo(_ChatMessage message) {
     if (_recording || !_rooms[_selectedTab].contains(message)) return;
 
+    if (_currentEditing != null) _textController.clear();
     setState(() {
+      _editing[_selectedTab] = null;
       _replies[_selectedTab] = message.toQuote();
     });
 
     _composerFocus.requestFocus();
+  }
+
+  void _startEditing(_ChatMessage message) {
+    if (_recording ||
+        !message.isMine ||
+        message.kind != _MessageKind.text ||
+        !_rooms[_selectedTab].contains(message)) {
+      return;
+    }
+
+    setState(() {
+      _replies[_selectedTab] = null;
+      _editing[_selectedTab] = message;
+    });
+
+    _textController.value = TextEditingValue(
+      text: message.text,
+      selection: TextSelection.collapsed(offset: message.text.length),
+    );
+    _composerFocus.requestFocus();
+  }
+
+  void _cancelEditing() {
+    _textController.clear();
+    setState(() => _editing[_selectedTab] = null);
   }
 
   void _clearReply() {
@@ -622,6 +678,10 @@ class _DorhamiPageState extends State<DorhamiPage>
       for (int index = 0; index < _replies.length; index++) {
         if (_replies[index]?.id == message.id) {
           _replies[index] = null;
+        }
+        if (_editing[index] == message) {
+          _editing[index] = null;
+          _textControllers[index].clear();
         }
       }
 
@@ -1013,6 +1073,14 @@ class _DorhamiPageState extends State<DorhamiPage>
                           onTap: () =>
                               Navigator.of(dialogContext).pop('copy'),
                         ),
+                      if (message.isMine &&
+                          message.kind == _MessageKind.text)
+                        _OptionRow(
+                          icon: Icons.edit_outlined,
+                          label: 'ویرایش',
+                          onTap: () =>
+                              Navigator.of(dialogContext).pop('edit'),
+                        ),
                       Divider(
                         color: Ui.stroke,
                         height: 1,
@@ -1058,6 +1126,9 @@ class _DorhamiPageState extends State<DorhamiPage>
         break;
       case 'copy':
         await _copyMessage(message);
+        break;
+      case 'edit':
+        _startEditing(message);
         break;
       case 'delete':
         _deleteMessage(message);
@@ -1540,7 +1611,7 @@ class _DorhamiPageState extends State<DorhamiPage>
         children: [
           Semantics(
             button: true,
-            label: 'ارسال پیام',
+            label: _currentEditing == null ? 'ارسال پیام' : 'ذخیره ویرایش',
             child: Container(
               width: 44,
               height: 44,
@@ -1562,12 +1633,18 @@ class _DorhamiPageState extends State<DorhamiPage>
                   customBorder: const CircleBorder(),
                   onTap: _sendText,
                   child: Center(
-                    child: Icon(
-                      Icons.send_rounded,
-                      textDirection: TextDirection.ltr,
-                      size: 23,
-                      color: Ui.white,
-                    ),
+                    child: _currentEditing != null
+                        ? const Icon(
+                            Icons.check_rounded,
+                            size: 25,
+                            color: Ui.white,
+                          )
+                        : const Icon(
+                            Icons.send_rounded,
+                            textDirection: TextDirection.ltr,
+                            size: 23,
+                            color: Ui.white,
+                          ),
                   ),
                 ),
               ),
@@ -1674,12 +1751,85 @@ class _DorhamiPageState extends State<DorhamiPage>
     );
   }
 
+  Widget _buildEditPreview() {
+    final editing = _currentEditing;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.bottomCenter,
+      child: editing == null
+          ? const SizedBox(width: double.infinity, height: 0)
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(5, 8, 12, 8),
+                decoration: Ui.panel(mini: true),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.edit_outlined,
+                      color: Ui.ruby,
+                      size: 23,
+                    ),
+                    const SizedBox(width: 9),
+                    Container(
+                      width: 3,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: Ui.ruby,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'ویرایش پیام',
+                            style: Ui.label.copyWith(color: Ui.primary),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            editing.text,
+                            style: Ui.note.copyWith(color: Ui.ink),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _cancelEditing,
+                      tooltip: 'لغو ویرایش',
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 21,
+                        color: Ui.muted,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 38,
+                        minHeight: 38,
+                      ),
+                      padding: const EdgeInsets.all(7),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+
   Widget _buildComposer() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          _buildEditPreview(),
           _buildReplyPreview(),
           _buildComposerBar(),
         ],
@@ -2193,6 +2343,17 @@ class _MessageRowState extends State<_MessageRow>
         mainAxisSize: MainAxisSize.min,
         textDirection: TextDirection.ltr,
         children: [
+          if (message.edited) ...[
+            Text(
+              'ویرایش شد',
+              style: Ui.note.copyWith(
+                fontSize: 10,
+                height: 1.3,
+                color: mine ? const Color(0xE6FFFFFF) : Ui.muted,
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
           Text(
             message.time,
             textDirection: TextDirection.ltr,
