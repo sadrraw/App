@@ -35,5 +35,13 @@ Widget buildGamesEmbed(VoidCallback onBack, {bool hidden = false}) {
   _onBack = onBack;
   _iframe?.style.visibility = hidden ? 'hidden' : 'visible';
   _iframe?.style.pointerEvents = hidden ? 'none' : 'auto';
+  // The platform-view wrapper elements can still swallow taps meant for
+  // the امکانات sheet above; disable them too while hidden.
+  web.Element? el = _iframe?.parentElement;
+  for (var i = 0; i < 4 && el != null; i++) {
+    (el as web.HTMLElement).style.pointerEvents = hidden ? 'none' : 'auto';
+    (el as web.HTMLElement).style.visibility = hidden ? 'hidden' : 'visible';
+    el = el.parentElement;
+  }
   return const HtmlElementView(viewType: 'lavik-games');
 }
