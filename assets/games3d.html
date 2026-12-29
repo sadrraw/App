@@ -770,7 +770,12 @@ function loop(now) {
 function fitViewport() {
   const vv = window.visualViewport;
   const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-  document.documentElement.style.setProperty('--kb', kb + 'px');
+  const embedded = window.parent !== window;
+  // Embedded: the app viewport already ends above the keyboard, so the
+  // panel must not lift by kb again; report kb so the app keeps its
+  // bottom navigation fixed at the physical screen bottom.
+  document.documentElement.style.setProperty('--kb', (embedded ? 0 : kb) + 'px');
+  if (embedded) { try { window.parent.postMessage('lavik-kb:' + Math.round(kb), '*'); } catch (e) {} }
   window.scrollTo(0,0);
   const a = document.activeElement;
   $('#game').classList.toggle('kb', !!(a && a.tagName === 'INPUT' && vv && vv.height < screen.height*.7));
@@ -778,6 +783,8 @@ function fitViewport() {
 }
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitViewport);
 window.addEventListener('resize', fitViewport);
+document.addEventListener('focusout', () => setTimeout(fitViewport, 60));
+document.addEventListener('focusin', () => setTimeout(fitViewport, 60));
 
 /* ═════════ بازی ۱: جرئت یا حقیقت ═════════ */
 function cardFront(type) {

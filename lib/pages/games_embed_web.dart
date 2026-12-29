@@ -7,6 +7,7 @@ import 'package:web/web.dart' as web;
 bool _registered = false;
 web.HTMLIFrameElement? _iframe;
 VoidCallback? _onBack;
+ValueChanged<double>? _onKeyboardInset;
 
 void _register() {
   if (_registered) return;
@@ -23,20 +24,29 @@ void _register() {
     'message',
     (web.Event event) {
       final data = (event as web.MessageEvent).data;
-      if (data != null && data.toString().contains('lavik-back')) {
+      final text = data?.toString() ?? '';
+      if (text.contains('lavik-back')) {
         _onBack?.call();
+      } else if (text.startsWith('lavik-kb:')) {
+        _onKeyboardInset?.call(double.tryParse(text.substring(9)) ?? 0);
       }
     }.toJS,
   );
 }
 
-Widget buildGamesEmbed(VoidCallback onBack, {bool hidden = false}) {
+Widget buildGamesEmbed(VoidCallback onBack,
+    {bool hidden = false,
+    bool covered = false,
+    ValueChanged<double>? onKeyboardInset}) {
   _register();
   _onBack = onBack;
+  _onKeyboardInset = onKeyboardInset;
+  // covered (features sheet open): stay visible behind the sheet like
+  // every other section, only stop taking taps.
   _iframe?.style.visibility = hidden ? 'hidden' : 'visible';
-  _iframe?.style.pointerEvents = hidden ? 'none' : 'auto';
+  _iframe?.style.pointerEvents = (hidden || covered) ? 'none' : 'auto';
   return IgnorePointer(
-    ignoring: hidden,
+    ignoring: hidden || covered,
     child: Visibility(
       visible: !hidden,
       maintainState: true,

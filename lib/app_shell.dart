@@ -34,6 +34,10 @@ class _AppShellState extends State<AppShell>
   bool _showingDrawer = false;
   bool _petEverOpened = false;
   bool _gamesEverOpened = false;
+  // Keyboard height reported by the games iframe (web): the browser
+  // shrinks the viewport, which would lift the nav bar above the
+  // keyboard; we push it back down so it stays at the screen bottom.
+  final ValueNotifier<double> _gamesKeyboardInset = ValueNotifier(0);
 
   late final AnimationController _sheetController;
 
@@ -54,22 +58,29 @@ class _AppShellState extends State<AppShell>
   @override
   void dispose() {
     _sheetController.dispose();
+    _gamesKeyboardInset.dispose();
     super.dispose();
   }
 
-  bool get _drawerOpen => _drawerSection != null || _dorhamiOpen || _petOpen || _gamesOpen;
+  bool get _drawerOpen =>
+      _drawerSection != null || _dorhamiOpen || _petOpen || _gamesOpen;
 
   bool get _sheetVisible => _sheetOpen || !_sheetController.isDismissed;
 
   int get _pageIndex {
     if (!_showingDrawer) {
       switch (_mainSection) {
-        case Section.shop: return 1;
-        case Section.places: return 2;
-        case Section.chat: return 3;
-        case Section.occasions: return 4;
+        case Section.shop:
+          return 1;
+        case Section.places:
+          return 2;
+        case Section.chat:
+          return 3;
+        case Section.occasions:
+          return 4;
         case Section.settings:
-        case null: return 0;
+        case null:
+          return 0;
       }
     }
     if (_gamesOpen) return 9;
@@ -94,7 +105,8 @@ class _AppShellState extends State<AppShell>
   }
 
   Section? get _bottomNavigationSection {
-    if (_sheetVisible || (_drawerOpen && _showingDrawer)) return Section.settings;
+    if (_sheetVisible || (_drawerOpen && _showingDrawer))
+      return Section.settings;
     return _mainSection;
   }
 
@@ -267,116 +279,142 @@ class _AppShellState extends State<AppShell>
   @override
   Widget build(BuildContext context) {
     return PopScope<void>(
-      canPop: !_sheetVisible && !(_drawerOpen && _showingDrawer) && _mainSection == null,
+      canPop: !_sheetVisible &&
+          !(_drawerOpen && _showingDrawer) &&
+          _mainSection == null,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _handleBack();
       },
-      child: Scaffold(
-        resizeToAvoidBottomInset: false,
-        // Body always ends above the nav bar: on web the pet/games
-        // iframe would otherwise cover the bar and swallow its taps.
-        extendBody: false,
-        body: Stack(
-          children: [
-            const Positioned.fill(child: PatternBackground()),
-            IndexedStack(
-              index: _pageIndex,
+      child: ValueListenableBuilder<double>(
+        valueListenable: _gamesKeyboardInset,
+        builder: (context, gamesKb, _) {
+          final kb = _pageIndex == 9 ? gamesKb : 0.0;
+          return Scaffold(
+            resizeToAvoidBottomInset: false,
+            // Body ends above the nav bar: on web the pet/games iframe
+            // would otherwise cover the bar and swallow its taps. While
+            // the games keyboard is open the bar is behind the keyboard,
+            // so the body may extend to the keyboard's top edge.
+            extendBody: kb > 0,
+            body: Stack(
               children: [
-                // Flutter pages lift above the keyboard; the bottom
-                // navigation itself stays fixed at the screen bottom.
-                // The pet/games iframes handle the keyboard internally.
-                for (final child in <Widget>[
-                HomePage(
-                  onOpen: _open,
-                  onDorhami: _openDorhami,
-                  onOccasions: () => _openDrawerPage(Section.occasions),
-                  onPet: _openPet,
-                  onGames: _openGames,
-                  onDemoEntry: _demoEntry,
+                const Positioned.fill(child: PatternBackground()),
+                IndexedStack(
+                  index: _pageIndex,
+                  children: [
+                    // Flutter pages lift above the keyboard; the bottom
+                    // navigation itself stays fixed at the screen bottom.
+                    // The pet/games iframes handle the keyboard internally.
+                    for (final child in <Widget>[
+                      HomePage(
+                        onOpen: _open,
+                        onDorhami: _openDorhami,
+                        onOccasions: () => _openDrawerPage(Section.occasions),
+                        onPet: _openPet,
+                        onGames: _openGames,
+                        onDemoEntry: _demoEntry,
+                      ),
+                      ShopPage(onHome: _home, onAsk: () => _open(Section.chat)),
+                      PlacesPage(onHome: _home),
+                      ChatbotPage(onHome: _home, onOpen: _open),
+                      PartnerChatPage(
+                        onHome: _home,
+                        onPet: _openPet,
+                        onGames: _openGames,
+                        onOccasions: () => _openDrawerPage(Section.occasions),
+                      ),
+                      OccasionsPage(onHome: _leaveDrawer),
+                      SettingsPage(onHome: _leaveDrawer),
+                      DorhamiPage(onBack: _leaveDrawer),
+                    ])
+                      Padding(
+                        padding: EdgeInsets.only(
+                          bottom: MediaQuery.viewInsetsOf(context).bottom,
+                        ),
+                        child: child,
+                      ),
+                    _petEverOpened
+                        ? PetWebPage(
+                            onBack: _leaveDrawer,
+                            hidden: _pageIndex != 8,
+                            covered: _sheetVisible,
+                          )
+                        : const SizedBox.shrink(),
+                    _gamesEverOpened
+                        ? GamesWebPage(
+                            onBack: _leaveDrawer,
+                            hidden: _pageIndex != 9,
+                            covered: _sheetVisible,
+                            onKeyboardInset: (v) =>
+                                _gamesKeyboardInset.value = v,
+                          )
+                        : const SizedBox.shrink(),
+                  ],
                 ),
-                ShopPage(onHome: _home, onAsk: () => _open(Section.chat)),
-                PlacesPage(onHome: _home),
-                ChatbotPage(onHome: _home, onOpen: _open),
-                PartnerChatPage(
-                  onHome: _home,
-                  onPet: _openPet,
-                  onGames: _openGames,
-                  onOccasions: () => _openDrawerPage(Section.occasions),
-                ),
-                OccasionsPage(onHome: _leaveDrawer),
-                SettingsPage(onHome: _leaveDrawer),
-                DorhamiPage(onBack: _leaveDrawer),
-                ])
-                  Padding(
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewInsetsOf(context).bottom,
+                if (_sheetVisible)
+                  Positioned.fill(
+                    child: AnimatedBuilder(
+                      animation: _sheetController,
+                      builder: (context, child) {
+                        final progress = Curves.easeOut.transform(
+                          _sheetController.value,
+                        );
+
+                        return Stack(
+                          children: [
+                            Positioned.fill(
+                              child: Opacity(
+                                opacity: .32 * progress,
+                                // Listener, not a tap recognizer: a scrim
+                                // tap recognizer can steal sheet row taps
+                                // in the gesture arena. Only taps above
+                                // the sheet (top ~22%) close it.
+                                child: Listener(
+                                  behavior: HitTestBehavior.opaque,
+                                  onPointerDown: (d) {
+                                    if (d.position.dy <
+                                        MediaQuery.sizeOf(context).height *
+                                            0.22) {
+                                      _closeSheet();
+                                    }
+                                  },
+                                  child: const ColoredBox(color: Ui.ink),
+                                ),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.bottomCenter,
+                              child: FractionalTranslation(
+                                translation: Offset(0, 1 - progress),
+                                child: child,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                      child: _FeaturesSheet(
+                        onClose: _closeSheet,
+                        onDrawerPage: _openDrawerPage,
+                        onDorhami: _openDorhami,
+                        onPet: _openPet,
+                        onGames: _openGames,
+                        onDemoEntry: _demoEntry,
+                      ),
                     ),
-                    child: child,
                   ),
-                _petEverOpened
-                    ? PetWebPage(onBack: _leaveDrawer, hidden: _sheetVisible || _pageIndex != 8)
-                    : const SizedBox.shrink(),
-                _gamesEverOpened
-                    ? GamesWebPage(onBack: _leaveDrawer, hidden: _sheetVisible || _pageIndex != 9)
-                    : const SizedBox.shrink(),
               ],
             ),
-            if (_sheetVisible)
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _sheetController,
-                  builder: (context, child) {
-                    final progress = Curves.easeOut.transform(
-                      _sheetController.value,
-                    );
-
-                    return Stack(
-                      children: [
-                        Positioned.fill(
-                          child: Opacity(
-                            opacity: .32 * progress,
-                            // Listener, not a tap recognizer: a scrim
-                            // tap recognizer can steal sheet row taps
-                            // in the gesture arena. Only taps above
-                            // the sheet (top ~22%) close it.
-                            child: Listener(
-                              behavior: HitTestBehavior.opaque,
-                              onPointerDown: (d) {
-                                if (d.position.dy <
-                                    MediaQuery.sizeOf(context).height * 0.22) {
-                                  _closeSheet();
-                                }
-                              },
-                              child: const ColoredBox(color: Ui.ink),
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: FractionalTranslation(
-                            translation: Offset(0, 1 - progress),
-                            child: child,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                  child: _FeaturesSheet(
-                    onClose: _closeSheet,
-                    onDrawerPage: _openDrawerPage,
-                    onDorhami: _openDorhami,
-                    onPet: _openPet,
-                    onGames: _openGames,
-                    onDemoEntry: _demoEntry,
-                  ),
-                ),
+            bottomNavigationBar: Transform.translate(
+              // Fixed at the physical bottom: when the games keyboard
+              // shrinks the viewport, push the bar back down behind it.
+              offset: Offset(0, kb),
+              child: BottomNavBar(
+                active: _bottomNavigationSection,
+                onOpen: _open,
               ),
-          ],
-        ),
-        bottomNavigationBar: BottomNavBar(
-          active: _bottomNavigationSection,
-          onOpen: _open,
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -506,38 +544,38 @@ class _SheetContentState extends State<_SheetContent> {
               child: SizedBox(
                 width: double.infinity,
                 child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Column(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 4,
-                        decoration: const ShapeDecoration(
-                          color: Ui.soft,
-                          shape: StadiumBorder(),
+                  alignment: Alignment.center,
+                  children: [
+                    Column(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 4,
+                          decoration: const ShapeDecoration(
+                            color: Ui.soft,
+                            shape: StadiumBorder(),
+                          ),
+                        ),
+                        Ui.gap,
+                        const Text(
+                          'امکانات',
+                          style: Ui.heading,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                    Positioned(
+                      right: 0,
+                      child: IconButton(
+                        tooltip: 'بستن',
+                        onPressed: widget.onClose,
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: Ui.muted,
                         ),
                       ),
-                      Ui.gap,
-                      const Text(
-                        'امکانات',
-                        style: Ui.heading,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                  Positioned(
-                    right: 0,
-                    child: IconButton(
-                      tooltip: 'بستن',
-                      onPressed: widget.onClose,
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        color: Ui.muted,
-                      ),
                     ),
-                  ),
-                ],
+                  ],
                 ),
               ),
             ),

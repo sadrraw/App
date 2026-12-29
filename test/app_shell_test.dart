@@ -116,7 +116,11 @@ void main() {
     // Sheet over pet, close with X: back to visible pet.
     await nav('امکانات');
     expect(find.byIcon(Icons.close_rounded), findsOneWidget);
-    expect(tester.widget<PetWebPage>(find.byType(PetWebPage, skipOffstage: false)).hidden, isTrue);
+    // Sheet over pet: pet stays visible behind the sheet (not white),
+    // only covered so it cannot take taps.
+    final petCovered = tester.widget<PetWebPage>(find.byType(PetWebPage, skipOffstage: false));
+    expect(petCovered.hidden, isFalse);
+    expect(petCovered.covered, isTrue);
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.close_rounded), findsNothing);
@@ -147,6 +151,39 @@ void main() {
     await tester.tap(find.text('بازی دونفره').last);
     await tester.pumpAndSettle();
     expect(tester.widget<GamesWebPage>(find.byType(GamesWebPage, skipOffstage: false)).hidden, isFalse);
+    while (tester.takeException() != null) {}
+  });
+
+  testWidgets('games keyboard keeps nav fixed at bottom; sheet keeps page behind',
+      (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.descendant(
+        of: find.byType(BottomNavBar), matching: find.text('امکانات')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('بازی دونفره').last);
+    await tester.pumpAndSettle();
+    final games =
+        tester.widget<GamesWebPage>(find.byType(GamesWebPage, skipOffstage: false));
+    final navBottom = tester.getBottomLeft(find.byType(BottomNavBar)).dy;
+    // Simulate the iframe reporting a 300px keyboard.
+    games.onKeyboardInset!(300);
+    await tester.pump();
+    final transform = tester.widget<Transform>(find.ancestor(
+        of: find.byType(BottomNavBar), matching: find.byType(Transform)));
+    expect(transform.transform.getTranslation().y, 300);
+    expect(tester.getBottomLeft(find.byType(BottomNavBar)).dy,
+        navBottom + 300);
+    games.onKeyboardInset!(0);
+    await tester.pump();
+    expect(tester.getBottomLeft(find.byType(BottomNavBar)).dy, navBottom);
+    // Sheet over games: games stay visible behind it, only covered.
+    await tester.tap(find.descendant(
+        of: find.byType(BottomNavBar), matching: find.text('امکانات')));
+    await tester.pumpAndSettle();
+    final covered =
+        tester.widget<GamesWebPage>(find.byType(GamesWebPage, skipOffstage: false));
+    expect(covered.hidden, isFalse);
+    expect(covered.covered, isTrue);
     while (tester.takeException() != null) {}
   });
 }

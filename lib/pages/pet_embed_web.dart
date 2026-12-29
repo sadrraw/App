@@ -30,13 +30,16 @@ void _register() {
   );
 }
 
-Widget buildPetEmbed(VoidCallback onBack, {bool hidden = false}) {
+Widget buildPetEmbed(VoidCallback onBack,
+    {bool hidden = false, bool covered = false}) {
   _register();
   _onBack = onBack;
+  // covered (features sheet open): stay visible behind the sheet like
+  // every other section, only stop taking taps.
   _iframe?.style.visibility = hidden ? 'hidden' : 'visible';
-  _iframe?.style.pointerEvents = hidden ? 'none' : 'auto';
+  _iframe?.style.pointerEvents = (hidden || covered) ? 'none' : 'auto';
   return IgnorePointer(
-    ignoring: hidden,
+    ignoring: hidden || covered,
     child: Visibility(
       visible: !hidden,
       maintainState: true,
