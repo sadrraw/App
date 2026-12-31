@@ -11,6 +11,7 @@ class HomePage extends StatelessWidget {
     required this.onOccasions,
     required this.onPet,
     required this.onGames,
+    required this.onDaily,
     required this.onDemoEntry,
   });
 
@@ -19,6 +20,7 @@ class HomePage extends StatelessWidget {
   final VoidCallback onOccasions;
   final VoidCallback onPet;
   final VoidCallback onGames;
+  final VoidCallback onDaily;
   final VoidCallback onDemoEntry;
 
   static const _features = [
@@ -50,7 +52,7 @@ class HomePage extends StatelessWidget {
     (
       label: 'سؤال روزانه',
       icon: Icons.help_outline_rounded,
-      action: 'demo',
+      action: 'daily',
     ),
     (
       label: 'خاطره‌ها',
@@ -76,6 +78,8 @@ class HomePage extends StatelessWidget {
         onPet();
       case 'games':
         onGames();
+      case 'daily':
+        onDaily();
       default:
         onDemoEntry();
     }

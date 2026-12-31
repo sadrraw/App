@@ -12,12 +12,14 @@ class PartnerChatPage extends StatefulWidget {
     required this.onHome,
     required this.onPet,
     required this.onGames,
+    required this.onDaily,
     required this.onOccasions,
   });
 
   final VoidCallback onHome;
   final VoidCallback onPet;
   final VoidCallback onGames;
+  final VoidCallback onDaily;
   final VoidCallback onOccasions;
 
   @override
@@ -111,6 +113,8 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
         widget.onPet();
       case 'بازی دونفره':
         widget.onGames();
+      case 'سؤال روزانه':
+        widget.onDaily();
       case 'مناسبت‌ها':
         widget.onOccasions();
       default:

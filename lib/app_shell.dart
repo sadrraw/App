@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'pages/chatbot_page.dart';
+import 'pages/daily_question_page.dart';
 import 'pages/dorhami_page.dart';
 import 'pages/games_web_page.dart';
 import 'pages/home_page.dart';
@@ -31,6 +32,7 @@ class _AppShellState extends State<AppShell>
   bool _dorhamiOpen = false;
   bool _petOpen = false;
   bool _gamesOpen = false;
+  bool _dailyOpen = false;
   bool _showingDrawer = false;
   bool _petEverOpened = false;
   bool _gamesEverOpened = false;
@@ -63,7 +65,11 @@ class _AppShellState extends State<AppShell>
   }
 
   bool get _drawerOpen =>
-      _drawerSection != null || _dorhamiOpen || _petOpen || _gamesOpen;
+      _drawerSection != null ||
+      _dorhamiOpen ||
+      _petOpen ||
+      _gamesOpen ||
+      _dailyOpen;
 
   bool get _sheetVisible => _sheetOpen || !_sheetController.isDismissed;
 
@@ -83,6 +89,7 @@ class _AppShellState extends State<AppShell>
           return 0;
       }
     }
+    if (_dailyOpen) return 10;
     if (_gamesOpen) return 9;
     if (_petOpen) return 8;
     if (_dorhamiOpen) return 7;
@@ -183,6 +190,7 @@ class _AppShellState extends State<AppShell>
       _dorhamiOpen = false;
       _petOpen = false;
       _gamesOpen = false;
+      _dailyOpen = false;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -197,6 +205,7 @@ class _AppShellState extends State<AppShell>
       _dorhamiOpen = true;
       _petOpen = false;
       _gamesOpen = false;
+      _dailyOpen = false;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -212,6 +221,7 @@ class _AppShellState extends State<AppShell>
       _petOpen = true;
       _petEverOpened = true;
       _gamesOpen = false;
+      _dailyOpen = false;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -233,12 +243,28 @@ class _AppShellState extends State<AppShell>
     _sheetController.reverse();
   }
 
+  void _openDaily() {
+    _clearTransientUi();
+    setState(() {
+      if (!_showingDrawer) _returnSection = _mainSection;
+      _drawerSection = null;
+      _dorhamiOpen = false;
+      _petOpen = false;
+      _gamesOpen = false;
+      _dailyOpen = true;
+      _showingDrawer = true;
+      _sheetOpen = false;
+    });
+    _sheetController.reverse();
+  }
+
   void _leaveDrawer() {
     _clearTransientUi();
     setState(() {
       _dorhamiOpen = false;
       _petOpen = false;
       _gamesOpen = false;
+      _dailyOpen = false;
       _drawerSection = null;
       _showingDrawer = false;
       _mainSection = _returnSection;
@@ -312,6 +338,7 @@ class _AppShellState extends State<AppShell>
                         onOccasions: () => _openDrawerPage(Section.occasions),
                         onPet: _openPet,
                         onGames: _openGames,
+                        onDaily: _openDaily,
                         onDemoEntry: _demoEntry,
                       ),
                       ShopPage(onHome: _home, onAsk: () => _open(Section.chat)),
@@ -321,6 +348,7 @@ class _AppShellState extends State<AppShell>
                         onHome: _home,
                         onPet: _openPet,
                         onGames: _openGames,
+                        onDaily: _openDaily,
                         onOccasions: () => _openDrawerPage(Section.occasions),
                       ),
                       OccasionsPage(onHome: _leaveDrawer),
@@ -351,6 +379,12 @@ class _AppShellState extends State<AppShell>
                                 _gamesKeyboardInset.value = v,
                           )
                         : const SizedBox.shrink(),
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: DailyQuestionPage(onHome: _leaveDrawer),
+                    ),
                   ],
                 ),
                 if (_sheetVisible)
@@ -400,6 +434,7 @@ class _AppShellState extends State<AppShell>
                         onDorhami: _openDorhami,
                         onPet: _openPet,
                         onGames: _openGames,
+                        onDaily: _openDaily,
                         onDemoEntry: _demoEntry,
                       ),
                     ),
@@ -429,6 +464,7 @@ class _FeaturesSheet extends StatelessWidget {
     required this.onDorhami,
     required this.onPet,
     required this.onGames,
+    required this.onDaily,
     required this.onDemoEntry,
   });
 
@@ -437,6 +473,7 @@ class _FeaturesSheet extends StatelessWidget {
   final VoidCallback onDorhami;
   final VoidCallback onPet;
   final VoidCallback onGames;
+  final VoidCallback onDaily;
   final VoidCallback onDemoEntry;
 
   @override
@@ -471,6 +508,7 @@ class _FeaturesSheet extends StatelessWidget {
                   onDorhami: onDorhami,
                   onPet: onPet,
                   onGames: onGames,
+                  onDaily: onDaily,
                   onDemoEntry: onDemoEntry,
                 ),
               ),
@@ -489,6 +527,7 @@ class _SheetContent extends StatefulWidget {
     required this.onDorhami,
     required this.onPet,
     required this.onGames,
+    required this.onDaily,
     required this.onDemoEntry,
   });
 
@@ -497,6 +536,7 @@ class _SheetContent extends StatefulWidget {
   final VoidCallback onDorhami;
   final VoidCallback onPet;
   final VoidCallback onGames;
+  final VoidCallback onDaily;
   final VoidCallback onDemoEntry;
 
   @override
@@ -615,7 +655,7 @@ class _SheetContentState extends State<_SheetContent> {
                   _FeatureRow(
                     icon: Icons.question_answer_outlined,
                     title: 'سؤال روزانه',
-                    onTap: widget.onDemoEntry,
+                    onTap: widget.onDaily,
                   ),
                   _FeatureRow(
                     icon: Icons.auto_stories_outlined,
