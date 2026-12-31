@@ -152,8 +152,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     final viewBottom = viewTop + viewport.size.height;
     final keyboardTop = view.physicalSize.height / ratio - keyboard;
     final visibleBottom = keyboardTop < viewBottom ? keyboardTop : viewBottom;
-    final buttonBottom =
-        button.localToGlobal(Offset(0, button.size.height)).dy;
+    final buttonBottom = button.localToGlobal(Offset(0, button.size.height)).dy;
 
     var delta = buttonBottom - (visibleBottom - 12);
     // On very short screens keep the field itself on screen.
@@ -184,6 +183,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     final now = DateTime.now();
     if (_slotFor(now) != slotAtSubmit) {
       _sync();
+      _notify('سؤال جدیدی باز شده است');
       return;
     }
     final text = _controller.text.trim();
@@ -205,15 +205,25 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     });
   }
 
-  void _warnEmpty() {
+  void _warnEmpty() => _notify('اول جوابت را بنویس');
+
+  void _notify(String message) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     // showSnackBar asserts when no Scaffold is registered.
     if (messenger == null || Scaffold.maybeOf(context) == null) return;
-    messenger.clearSnackBars();
+    messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: const Text('اول جوابت را بنویس'),
+        content: Text(
+          message,
+          textAlign: TextAlign.center,
+          style: Ui.button,
+        ),
         backgroundColor: Ui.ink,
+        behavior: SnackBarBehavior.floating,
+        // Floats clear of the shell's bottom navigation bar.
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -259,7 +269,9 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
             fit: StackFit.expand,
             children: [
               // Painted behind the scroll view; adds no scroll height.
-              const IgnorePointer(child: _Backdrop()),
+              const IgnorePointer(
+                child: CustomPaint(painter: _BackdropPainter()),
+              ),
               SingleChildScrollView(
                 controller: _scroll,
                 physics: const ClampingScrollPhysics(),
@@ -269,22 +281,32 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                   16,
                   keyboard > 0 ? keyboard + 12 : 16,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _header(),
-                    const SizedBox(height: 10),
-                    _questionCard(question),
-                    const SizedBox(height: 10),
-                    _answerArea(),
-                    const SizedBox(height: 10),
-                    _countdownCard(),
-                    const SizedBox(height: 10),
-                    _streakCard(),
-                    const SizedBox(height: 10),
-                    KeyedSubtree(key: _buttonKey, child: _button()),
-                  ],
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _header(),
+                        const SizedBox(height: 9),
+                        _questionCard(question),
+                        const SizedBox(height: 9),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 320),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: _answerArea(),
+                        ),
+                        const SizedBox(height: 9),
+                        _countdownCard(),
+                        const SizedBox(height: 9),
+                        _streakCard(),
+                        const SizedBox(height: 10),
+                        KeyedSubtree(key: _buttonKey, child: _button()),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -350,7 +372,14 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                       style: Ui.hero.copyWith(fontSize: 24, height: 1.25),
                     ),
                     const SizedBox(width: 6),
-                    Icon(Icons.favorite_rounded, size: 17, color: Ui.rose),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Icon(
+                        Icons.favorite_rounded,
+                        size: 17,
+                        color: Ui.rose,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -371,83 +400,117 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
   }
 
   Widget _questionCard(DailyQuestionItem question) {
+    final radius = BorderRadius.circular(24);
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: Ui.panel(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Ui.light, Ui.pink, Ui.soft],
+          colors: [Ui.light, Ui.soft, Ui.blush],
         ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            top: 40,
-            child: Icon(
-              Icons.favorite_border_rounded,
-              size: 34,
-              color: Ui.white.withAlpha(190),
-            ),
-          ),
-          Positioned(
-            right: 4,
-            top: 64,
-            child: Icon(
-              Icons.favorite_rounded,
-              size: 14,
-              color: Ui.rose.withAlpha(150),
-            ),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Start = right in RTL.
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: _newPill(),
-              ),
-              const SizedBox(height: 2),
-              Center(child: _couple()),
-              const SizedBox(height: 8),
-              Text(
-                question.category,
-                textAlign: TextAlign.center,
-                style: Ui.note.copyWith(fontSize: 11.5, height: 1.3),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                question.text,
-                textAlign: TextAlign.center,
-                style: Ui.heading.copyWith(fontSize: 21, height: 1.35),
-              ),
-            ],
+        borderRadius: radius,
+        border: Border.all(color: Ui.white.withAlpha(200)),
+        boxShadow: [
+          BoxShadow(
+            color: Ui.primary.withAlpha(30),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          children: [
+            Positioned(
+              left: -18,
+              top: 54,
+              child: Icon(
+                Icons.favorite_rounded,
+                size: 84,
+                color: Ui.white.withAlpha(80),
+              ),
+            ),
+            Positioned(
+              left: 22,
+              top: 18,
+              child: Icon(
+                Icons.favorite_border_rounded,
+                size: 20,
+                color: Ui.white.withAlpha(220),
+              ),
+            ),
+            Positioned(
+              right: 14,
+              top: 132,
+              child: Icon(
+                Icons.favorite_rounded,
+                size: 15,
+                color: Ui.ruby.withAlpha(90),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Start = right in RTL.
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: _statusPill(),
+                  ),
+                  const SizedBox(height: 2),
+                  Center(child: _couple()),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      question.text,
+                      textAlign: TextAlign.center,
+                      style: Ui.heading.copyWith(fontSize: 20.5, height: 1.4),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    question.category,
+                    textAlign: TextAlign.center,
+                    style: Ui.note.copyWith(fontSize: 11.5, height: 1.3),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _newPill() {
+  Widget _statusPill() {
+    final answered = _answer != null;
     return Container(
       constraints: const BoxConstraints(minHeight: 28),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
       decoration: BoxDecoration(
-        color: Ui.white,
+        color: Ui.white.withAlpha(235),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Ui.soft),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            'سؤال جدید',
-            style: Ui.action.copyWith(fontSize: 12, height: 1.3),
+          Flexible(
+            child: Text(
+              answered ? 'جواب دادید' : 'سؤال جدید',
+              style: Ui.action.copyWith(fontSize: 12, height: 1.3),
+            ),
           ),
           const SizedBox(width: 5),
-          Icon(Icons.auto_awesome_rounded, size: 14, color: Ui.primary),
+          Icon(
+            answered ? Icons.check_circle_rounded : Icons.auto_awesome_rounded,
+            size: 14,
+            color: Ui.ruby,
+          ),
         ],
       ),
     );
@@ -457,30 +520,37 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     // Real profile photos (or ready-made avatars) replace these initial
     // circles when accounts connect.
     return SizedBox(
-      width: 108,
-      height: 68,
+      width: 100,
+      height: 64,
       child: Stack(
         children: [
           const Positioned(
             right: 0,
             top: 0,
-            child: _Avatar(letter: 'ش', size: 60),
+            child: _Avatar(letter: 'ش', size: 56),
           ),
           const Positioned(
             left: 0,
             top: 0,
-            child: _Avatar(letter: 'س', size: 60),
+            child: _Avatar(letter: 'س', size: 56),
           ),
           Positioned(
-            left: 41,
+            left: 36,
             bottom: 0,
             child: Container(
-              width: 26,
-              height: 26,
+              width: 28,
+              height: 28,
               decoration: BoxDecoration(
-                color: Ui.white,
+                color: Ui.pink,
                 shape: BoxShape.circle,
-                border: Border.all(color: Ui.soft),
+                border: Border.all(color: Ui.white, width: 2.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: Ui.primary.withAlpha(45),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Icon(Icons.favorite_rounded, size: 16, color: Ui.ruby),
             ),
@@ -498,7 +568,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _field(),
-          const SizedBox(height: 10),
+          const SizedBox(height: 9),
           _lockedCard(),
         ],
       );
@@ -514,7 +584,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
             key: ValueKey('mine-$_slot'),
             child: _answerCard('شما', 'ش', answer),
           ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 9),
         _FadeIn(
           key: ValueKey('partner-$_slot'),
           child: _answerCard(_partnerName, 'س', _demoPartnerAnswer),
@@ -530,8 +600,19 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     return Container(
       key: _fieldKey,
       constraints: const BoxConstraints(minHeight: 52),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: Ui.panel(mini: true),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 8, 6),
+      decoration: BoxDecoration(
+        color: Ui.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Ui.soft),
+        boxShadow: [
+          BoxShadow(
+            color: Ui.primary.withAlpha(24),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
       child: Row(
         children: [
           Expanded(
@@ -567,21 +648,35 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
           const SizedBox(width: 8),
           GestureDetector(
             onTap: _focus.requestFocus,
-            child: const _IconBubble(icon: Icons.edit_rounded, size: 32),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: Ui.pink,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(Icons.edit_outlined, size: 20, color: Ui.primary),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _infoCard({required IconData icon, required Widget child}) {
+  Widget _infoCard({required Widget icon, required Widget child}) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      padding: const EdgeInsets.all(12),
+      constraints: const BoxConstraints(minHeight: 60),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: Ui.panel(mini: false),
       child: Row(
         children: [
-          _IconBubble(icon: icon, size: 40),
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: Ui.pink, shape: BoxShape.circle),
+            child: icon,
+          ),
           const SizedBox(width: 12),
           Expanded(child: child),
         ],
@@ -596,7 +691,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
 
   Widget _lockedCard() {
     return _infoCard(
-      icon: Icons.lock_rounded,
+      icon: Icon(Icons.lock_rounded, size: 23, color: Ui.ruby),
       child: Text.rich(
         TextSpan(
           children: [
@@ -614,24 +709,23 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
 
   Widget _answerCard(String name, String letter, String text) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
       decoration: Ui.panel(mini: false),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Avatar(letter: letter, size: 40),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: Ui.label.copyWith(color: Ui.primary)),
-                const SizedBox(height: 2),
-                Text(text, style: _cardText),
-              ],
-            ),
+          Row(
+            children: [
+              _Avatar(letter: letter, size: 42),
+              const SizedBox(width: 10),
+              Expanded(child: Text(name, style: Ui.title)),
+              Icon(Icons.favorite_rounded, size: 16, color: Ui.rose),
+            ],
           ),
+          const SizedBox(height: 8),
+          Text(text, style: Ui.body.copyWith(height: 1.8)),
         ],
       ),
     );
@@ -654,7 +748,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     }
 
     return _infoCard(
-      icon: Icons.schedule_rounded,
+      icon: Icon(Icons.access_time_rounded, size: 25, color: Ui.ruby),
       child: Text.rich(
         TextSpan(
           children: [
@@ -671,29 +765,52 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
   Widget _streakCard() {
     final hearts = _streak.clamp(0, 7).toInt();
     return _infoCard(
-      icon: Icons.local_fire_department_rounded,
+      icon: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(Icons.local_fire_department_rounded, size: 32, color: Ui.blush),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Icon(Icons.favorite_rounded, size: 16, color: Ui.ruby),
+          ),
+        ],
+      ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        runSpacing: 3,
+        spacing: 8,
+        runSpacing: 6,
         children: [
           Text.rich(
             TextSpan(
               children: [
-                TextSpan(text: _fa(_streak), style: _accentText),
+                TextSpan(
+                  text: _fa(_streak),
+                  style: _accentText.copyWith(fontSize: 17),
+                ),
                 const TextSpan(text: ' روز پشت سر هم جواب داده‌اید'),
               ],
             ),
-            style: _cardText.copyWith(fontSize: 13),
+            style: _cardText,
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: List<Widget>.generate(
-              hearts,
-              (_) => Icon(Icons.favorite_rounded, size: 14, color: Ui.ruby),
+          if (hearts > 0)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List<Widget>.generate(
+                  hearts,
+                  (_) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 1),
+                    child: Icon(
+                      Icons.favorite_rounded,
+                      size: 15,
+                      color: Ui.ruby,
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -704,32 +821,46 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     final radius = BorderRadius.circular(20);
     final color = quiet ? Ui.primary : Ui.white;
 
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          color: quiet ? Ui.white : null,
-          gradient: quiet ? null : Ui.accent,
-          borderRadius: radius,
-          border: quiet ? Border.all(color: Ui.rose) : null,
-        ),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: quiet ? null : Ui.accent,
+        color: quiet ? Ui.white : null,
+        borderRadius: radius,
+        border: quiet ? Border.all(color: Ui.soft, width: 1.4) : null,
+        boxShadow: quiet
+            ? null
+            : [
+                BoxShadow(
+                  color: Ui.primary.withAlpha(60),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
         child: InkWell(
           borderRadius: radius,
           canRequestFocus: false,
           onTap: quiet ? _edit : _submit,
           child: Container(
             constraints: const BoxConstraints(minHeight: 52),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.favorite_rounded, size: 18, color: color),
+                Icon(
+                  quiet ? Icons.edit_outlined : Icons.favorite_rounded,
+                  size: 19,
+                  color: color,
+                ),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     quiet ? 'ویرایش جواب' : 'ثبت جواب',
                     textAlign: TextAlign.center,
-                    style: Ui.button.copyWith(fontSize: 15, color: color),
+                    style: Ui.button.copyWith(fontSize: 16, color: color),
                   ),
                 ),
               ],
@@ -752,8 +883,18 @@ class _Avatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: const EdgeInsets.all(2.5),
-      decoration: BoxDecoration(color: Ui.white, shape: BoxShape.circle),
+      padding: EdgeInsets.all(size > 50 ? 3.5 : 2.5),
+      decoration: BoxDecoration(
+        color: Ui.white,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Ui.primary.withAlpha(35),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -775,23 +916,6 @@ class _Avatar extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _IconBubble extends StatelessWidget {
-  const _IconBubble({required this.icon, required this.size});
-
-  final IconData icon;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: Ui.light, shape: BoxShape.circle),
-      child: Icon(icon, size: size * 0.54, color: Ui.primary),
     );
   }
 }
@@ -820,26 +944,76 @@ class _FadeIn extends StatelessWidget {
   }
 }
 
-/// Faint hearts and sparkles, matching the app's soft background pattern.
-class _Backdrop extends StatelessWidget {
-  const _Backdrop();
+/// Soft hearts, sparkles and dots behind the page content.
+class _BackdropPainter extends CustomPainter {
+  const _BackdropPainter();
 
   @override
-  Widget build(BuildContext context) {
-    Widget mark(double x, double y, IconData icon, double size) => Align(
-          alignment: Alignment(x, y),
-          child: Icon(icon, size: size, color: Ui.blush.withAlpha(150)),
-        );
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
 
-    return Stack(
-      children: [
-        mark(-0.88, -0.94, Icons.favorite_border_rounded, 18),
-        mark(0.62, -0.98, Icons.auto_awesome_rounded, 10),
-        mark(0.99, -0.3, Icons.favorite_rounded, 10),
-        mark(-0.99, 0.2, Icons.circle, 7),
-        mark(0.98, 0.62, Icons.auto_awesome_rounded, 12),
-        mark(-0.98, 0.9, Icons.favorite_border_rounded, 14),
-      ],
-    );
+    for (final center in [Offset(w, 0), Offset(0, h * 0.62)]) {
+      final bounds = Rect.fromCircle(center: center, radius: w * 0.55);
+      canvas.drawCircle(
+        center,
+        w * 0.55,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [Ui.light.withAlpha(190), Ui.light.withAlpha(0)],
+          ).createShader(bounds),
+      );
+    }
+
+    final dot = Paint()..color = Ui.rose.withAlpha(70);
+    for (final d in const [
+      [0.11, 0.13, 3.0],
+      [0.25, 0.11, 4.5],
+      [0.74, 0.12, 2.5],
+      [0.02, 0.55, 3.5],
+      [0.96, 0.43, 2.5],
+      [0.07, 0.83, 2.0],
+      [0.93, 0.91, 3.0],
+    ]) {
+      canvas.drawCircle(Offset(w * d[0], h * d[1]), d[2], dot);
+    }
+
+    final line = Paint()
+      ..color = Ui.rose.withAlpha(105)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3;
+    _heart(canvas, Offset(w * 0.17, h * 0.045), 14, line);
+    _heart(canvas, Offset(w * 0.96, h * 0.71), 11, line);
+    _heart(canvas, Offset(w * 0.05, h * 0.36), 9, line);
+
+    final fill = Paint()..color = Ui.rose.withAlpha(75);
+    _sparkle(canvas, Offset(w * 0.83, h * 0.16), 7, fill);
+    _sparkle(canvas, Offset(w * 0.03, h * 0.72), 6, fill);
+    _sparkle(canvas, Offset(w * 0.97, h * 0.57), 8, fill);
   }
+
+  void _heart(Canvas canvas, Offset c, double s, Paint paint) {
+    final path = Path()
+      ..moveTo(c.dx, c.dy + s * 0.45)
+      ..cubicTo(c.dx - s * 0.9, c.dy - s * 0.05, c.dx - s * 0.45,
+          c.dy - s * 0.7, c.dx, c.dy - s * 0.2)
+      ..cubicTo(c.dx + s * 0.45, c.dy - s * 0.7, c.dx + s * 0.9,
+          c.dy - s * 0.05, c.dx, c.dy + s * 0.45)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  void _sparkle(Canvas canvas, Offset c, double r, Paint paint) {
+    final path = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx + r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
