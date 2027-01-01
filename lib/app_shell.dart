@@ -6,6 +6,7 @@ import 'pages/day_counter_page.dart';
 import 'pages/dorhami_page.dart';
 import 'pages/games_web_page.dart';
 import 'pages/home_page.dart';
+import 'pages/memories_page.dart';
 import 'pages/occasions_page.dart';
 import 'pages/partner_chat_page.dart';
 import 'pages/pet_web_page.dart';
@@ -35,6 +36,7 @@ class _AppShellState extends State<AppShell>
   bool _gamesOpen = false;
   bool _dailyOpen = false;
   bool _dayCounterOpen = false;
+  bool _memoriesOpen = false;
   bool _showingDrawer = false;
   bool _petEverOpened = false;
   bool _gamesEverOpened = false;
@@ -72,7 +74,8 @@ class _AppShellState extends State<AppShell>
       _petOpen ||
       _gamesOpen ||
       _dailyOpen ||
-      _dayCounterOpen;
+      _dayCounterOpen ||
+      _memoriesOpen;
 
   bool get _sheetVisible => _sheetOpen || !_sheetController.isDismissed;
 
@@ -92,6 +95,7 @@ class _AppShellState extends State<AppShell>
           return 0;
       }
     }
+    if (_memoriesOpen) return 12;
     if (_dayCounterOpen) return 11;
     if (_dailyOpen) return 10;
     if (_gamesOpen) return 9;
@@ -196,6 +200,7 @@ class _AppShellState extends State<AppShell>
       _gamesOpen = false;
       _dailyOpen = false;
       _dayCounterOpen = false;
+      _memoriesOpen = false;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -212,6 +217,7 @@ class _AppShellState extends State<AppShell>
       _gamesOpen = false;
       _dailyOpen = false;
       _dayCounterOpen = false;
+      _memoriesOpen = false;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -229,6 +235,7 @@ class _AppShellState extends State<AppShell>
       _gamesOpen = false;
       _dailyOpen = false;
       _dayCounterOpen = false;
+      _memoriesOpen = false;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -260,6 +267,7 @@ class _AppShellState extends State<AppShell>
       _gamesOpen = false;
       _dailyOpen = true;
       _dayCounterOpen = false;
+      _memoriesOpen = false;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -276,6 +284,24 @@ class _AppShellState extends State<AppShell>
       _gamesOpen = false;
       _dailyOpen = false;
       _dayCounterOpen = true;
+      _memoriesOpen = false;
+      _showingDrawer = true;
+      _sheetOpen = false;
+    });
+    _sheetController.reverse();
+  }
+
+  void _openMemories() {
+    _clearTransientUi();
+    setState(() {
+      if (!_showingDrawer) _returnSection = _mainSection;
+      _drawerSection = null;
+      _dorhamiOpen = false;
+      _petOpen = false;
+      _gamesOpen = false;
+      _dailyOpen = false;
+      _dayCounterOpen = false;
+      _memoriesOpen = true;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -290,6 +316,7 @@ class _AppShellState extends State<AppShell>
       _gamesOpen = false;
       _dailyOpen = false;
       _dayCounterOpen = false;
+      _memoriesOpen = false;
       _drawerSection = null;
       _showingDrawer = false;
       _mainSection = _returnSection;
@@ -365,6 +392,7 @@ class _AppShellState extends State<AppShell>
                         onGames: _openGames,
                         onDaily: _openDaily,
                         onDayCounter: _openDayCounter,
+                        onMemories: _openMemories,
                         onDemoEntry: _demoEntry,
                       ),
                       ShopPage(onHome: _home, onAsk: () => _open(Section.chat)),
@@ -376,6 +404,7 @@ class _AppShellState extends State<AppShell>
                         onGames: _openGames,
                         onDaily: _openDaily,
                         onDayCounter: _openDayCounter,
+                        onMemories: _openMemories,
                         onOccasions: () => _openDrawerPage(Section.occasions),
                       ),
                       OccasionsPage(onHome: _leaveDrawer),
@@ -417,6 +446,12 @@ class _AppShellState extends State<AppShell>
                         bottom: MediaQuery.viewInsetsOf(context).bottom,
                       ),
                       child: DayCounterPage(onHome: _leaveDrawer),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: MemoriesPage(onHome: _leaveDrawer),
                     ),
                   ],
                 ),
@@ -469,6 +504,7 @@ class _AppShellState extends State<AppShell>
                         onGames: _openGames,
                         onDaily: _openDaily,
                         onDayCounter: _openDayCounter,
+                        onMemories: _openMemories,
                         onDemoEntry: _demoEntry,
                       ),
                     ),
@@ -500,6 +536,7 @@ class _FeaturesSheet extends StatelessWidget {
     required this.onGames,
     required this.onDaily,
     required this.onDayCounter,
+    required this.onMemories,
     required this.onDemoEntry,
   });
 
@@ -510,6 +547,7 @@ class _FeaturesSheet extends StatelessWidget {
   final VoidCallback onGames;
   final VoidCallback onDaily;
   final VoidCallback onDayCounter;
+  final VoidCallback onMemories;
   final VoidCallback onDemoEntry;
 
   @override
@@ -546,6 +584,7 @@ class _FeaturesSheet extends StatelessWidget {
                   onGames: onGames,
                   onDaily: onDaily,
                   onDayCounter: onDayCounter,
+                  onMemories: onMemories,
                   onDemoEntry: onDemoEntry,
                 ),
               ),
@@ -566,6 +605,7 @@ class _SheetContent extends StatefulWidget {
     required this.onGames,
     required this.onDaily,
     required this.onDayCounter,
+    required this.onMemories,
     required this.onDemoEntry,
   });
 
@@ -576,6 +616,7 @@ class _SheetContent extends StatefulWidget {
   final VoidCallback onGames;
   final VoidCallback onDaily;
   final VoidCallback onDayCounter;
+  final VoidCallback onMemories;
   final VoidCallback onDemoEntry;
 
   @override
@@ -699,7 +740,7 @@ class _SheetContentState extends State<_SheetContent> {
                   _FeatureRow(
                     icon: Icons.auto_stories_outlined,
                     title: 'خاطره‌ها',
-                    onTap: widget.onDemoEntry,
+                    onTap: widget.onMemories,
                   ),
                   _FeatureRow(
                     icon: Icons.calendar_month_outlined,

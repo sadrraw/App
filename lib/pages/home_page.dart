@@ -13,6 +13,7 @@ class HomePage extends StatelessWidget {
     required this.onGames,
     required this.onDaily,
     required this.onDayCounter,
+    required this.onMemories,
     required this.onDemoEntry,
   });
 
@@ -23,6 +24,7 @@ class HomePage extends StatelessWidget {
   final VoidCallback onGames;
   final VoidCallback onDaily;
   final VoidCallback onDayCounter;
+  final VoidCallback onMemories;
   final VoidCallback onDemoEntry;
 
   static const _features = [
@@ -59,7 +61,7 @@ class HomePage extends StatelessWidget {
     (
       label: 'خاطره‌ها',
       icon: Icons.auto_stories_outlined,
-      action: 'demo',
+      action: 'memories',
     ),
     (
       label: 'شمارش روزهای رابطه',
@@ -82,6 +84,8 @@ class HomePage extends StatelessWidget {
         onGames();
       case 'daily':
         onDaily();
+      case 'memories':
+        onMemories();
       case 'dayCounter':
         onDayCounter();
       default:
