@@ -154,4 +154,28 @@ void main() {
     expect(find.byType(BottomNavBar), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('both partner profiles and years 1406/1407 in picker',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app());
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'پروفایل شما'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'پروفایل سارا'), findsOneWidget);
+    await tester.tap(find.text('تغییر تاریخ شروع'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byWidgetPredicate((w) => w is DropdownButton).at(2));
+    await tester.pumpAndSettle();
+    expect(find.text('۱۴۰۷'), findsWidgets);
+    expect(find.text('۱۴۰۶'), findsWidgets);
+    await tester.tap(find.text('۱۴۰۷').last);
+    await tester.pumpAndSettle();
+    // 1407 is in the future today: exact date, still blocked as a start.
+    expect(find.text('تاریخ شروع نمی‌تواند در آینده باشد'), findsOneWidget);
+    await tester.tap(find.text('انصراف'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

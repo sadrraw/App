@@ -389,38 +389,44 @@ class _Partners extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Real profile photos (or ready-made avatars) replace these circles
-    // when accounts connect.
-    Widget photo(String initial, List<Color> colors) {
-      return Container(
-        width: diameter,
-        height: diameter,
-        padding: const EdgeInsets.all(3.5),
-        decoration: BoxDecoration(
-          color: Ui.white,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: Ui.rose.withAlpha(75),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: DecoratedBox(
+    // When the two partners are connected, their real profile photos
+    // (or ready-made avatars) are shown here, side by side. Until
+    // accounts/backend connect, these demo initial circles stand in:
+    // «ش» for you and «س» for the demo partner سارا.
+    Widget photo(String name, String initial, List<Color> colors) {
+      return Semantics(
+        container: true,
+        label: 'پروفایل $name',
+        child: Container(
+          width: diameter,
+          height: diameter,
+          padding: const EdgeInsets.all(3.5),
           decoration: BoxDecoration(
+            color: Ui.white,
             shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: colors,
-            ),
+            boxShadow: [
+              BoxShadow(
+                color: Ui.rose.withAlpha(75),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
-          child: Center(
-            child: Text(
-              initial,
-              textScaler: TextScaler.noScaling,
-              style: Ui.hero.copyWith(color: Ui.white, height: 1.2),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: colors,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                initial,
+                textScaler: TextScaler.noScaling,
+                style: Ui.hero.copyWith(color: Ui.white, height: 1.2),
+              ),
             ),
           ),
         ),
@@ -435,12 +441,12 @@ class _Partners extends StatelessWidget {
           Positioned(
             top: 0,
             right: 0,
-            child: photo('ش', [Ui.rose, Ui.ruby]),
+            child: photo('شما', 'ش', [Ui.rose, Ui.ruby]),
           ),
           Positioned(
             top: 0,
             left: 0,
-            child: photo('س', [Ui.blush, Ui.center]),
+            child: photo('سارا', 'س', [Ui.blush, Ui.center]),
           ),
           Positioned(
             bottom: 0,
@@ -837,13 +843,21 @@ class _DateSheetState extends State<_DateSheet> {
   late int _year;
   late int _month;
   late int _day;
+  late int _firstYear;
   late int _lastYear;
 
   @override
   void initState() {
     super.initState();
-    _lastYear = _Jalali.fromDate(_civilToday()).year;
-    _year = widget.initial.year.clamp(_lastYear - 60, _lastYear).toInt();
+    final currentYear = _Jalali.fromDate(_civilToday()).year;
+    _firstYear = currentYear - 60;
+    // Include the next two Jalali years (۱۴۰۶ and ۱۴۰۷ today) so the
+    // picker stays exact as time passes; the Borkowski conversion and
+    // month lengths below handle their leap/Esfand lengths precisely.
+    // A future start date is still blocked by the message under the
+    // selectors until that day actually arrives.
+    _lastYear = currentYear + 2;
+    _year = widget.initial.year.clamp(_firstYear, _lastYear).toInt();
     _month = widget.initial.month;
     _day = widget.initial.day;
     _clampDay();
@@ -921,8 +935,7 @@ class _DateSheetState extends State<_DateSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final future =
-        _Jalali(_year, _month, _day).toDate().isAfter(_civilToday());
+    final future = _Jalali(_year, _month, _day).toDate().isAfter(_civilToday());
 
     return Container(
       decoration: BoxDecoration(
@@ -1004,7 +1017,10 @@ class _DateSheetState extends State<_DateSheet> {
                     child: _selector(
                       label: 'سال',
                       value: _year,
-                      values: List<int>.generate(61, (i) => _lastYear - i),
+                      values: List<int>.generate(
+                        _lastYear - _firstYear + 1,
+                        (i) => _lastYear - i,
+                      ),
                       text: _fa,
                       onChanged: (v) => setState(() {
                         _year = v;
@@ -1066,8 +1082,9 @@ class _Stats {
   int get weeks => elapsedDays ~/ 7;
   int get hours => elapsedDays * 24;
 
-  double get progress =>
-      cycleDays <= 0 ? 0 : (cycleElapsed / cycleDays).clamp(0.0, 1.0).toDouble();
+  double get progress => cycleDays <= 0
+      ? 0
+      : (cycleElapsed / cycleDays).clamp(0.0, 1.0).toDouble();
 
   String get remainingText => remainingDays == 0
       ? 'امروز سالگردتان است'
@@ -1110,8 +1127,11 @@ class _Stats {
     final next = anniversary(year);
     final cycleStart = year - 1 <= from.year ? start : anniversary(year - 1);
     final cycleDays = next.difference(cycleStart).inDays;
-    final cycleElapsed =
-        today.difference(cycleStart).inDays.clamp(0, cycleDays).toInt();
+    final cycleElapsed = today
+        .difference(cycleStart)
+        .inDays
+        .clamp(0, cycleDays)
+        .toInt();
 
     final yearSuffix = from.year == now.year ? '' : ' ${_fa(from.year)}';
 
@@ -1151,7 +1171,12 @@ DateTime _civilToday() {
 
 String _fa(int number) {
   const digits = '۰۱۲۳۴۵۶۷۸۹';
-  return number.abs().toString().split('').map((c) => digits[int.parse(c)]).join();
+  return number
+      .abs()
+      .toString()
+      .split('')
+      .map((c) => digits[int.parse(c)])
+      .join();
 }
 
 String _faGrouped(int number) {
@@ -1217,8 +1242,7 @@ class _Jalali {
   }
 
   DateTime toDate() {
-    final dayOfYear =
-        (month - 1) * 31 - (month ~/ 7) * (month - 7) + day - 1;
+    final dayOfYear = (month - 1) * 31 - (month ~/ 7) * (month - 7) + day - 1;
     return DateTime.utc(year + 621, 3, _calendar(year).march + dayOfYear);
   }
 
@@ -1226,8 +1250,9 @@ class _Jalali {
     final civil = DateTime.utc(date.year, date.month, date.day);
     var year = civil.year - 621;
     final info = _calendar(year);
-    var offset =
-        civil.difference(DateTime.utc(civil.year, 3, info.march)).inDays;
+    var offset = civil
+        .difference(DateTime.utc(civil.year, 3, info.march))
+        .inDays;
     if (offset >= 0) {
       if (offset <= 185) {
         return _Jalali(year, 1 + offset ~/ 31, offset % 31 + 1);
