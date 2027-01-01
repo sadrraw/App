@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'pages/chatbot_page.dart';
 import 'pages/daily_question_page.dart';
+import 'pages/day_counter_page.dart';
 import 'pages/dorhami_page.dart';
 import 'pages/games_web_page.dart';
 import 'pages/home_page.dart';
@@ -33,6 +34,7 @@ class _AppShellState extends State<AppShell>
   bool _petOpen = false;
   bool _gamesOpen = false;
   bool _dailyOpen = false;
+  bool _dayCounterOpen = false;
   bool _showingDrawer = false;
   bool _petEverOpened = false;
   bool _gamesEverOpened = false;
@@ -69,7 +71,8 @@ class _AppShellState extends State<AppShell>
       _dorhamiOpen ||
       _petOpen ||
       _gamesOpen ||
-      _dailyOpen;
+      _dailyOpen ||
+      _dayCounterOpen;
 
   bool get _sheetVisible => _sheetOpen || !_sheetController.isDismissed;
 
@@ -89,6 +92,7 @@ class _AppShellState extends State<AppShell>
           return 0;
       }
     }
+    if (_dayCounterOpen) return 11;
     if (_dailyOpen) return 10;
     if (_gamesOpen) return 9;
     if (_petOpen) return 8;
@@ -191,6 +195,7 @@ class _AppShellState extends State<AppShell>
       _petOpen = false;
       _gamesOpen = false;
       _dailyOpen = false;
+      _dayCounterOpen = false;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -206,6 +211,7 @@ class _AppShellState extends State<AppShell>
       _petOpen = false;
       _gamesOpen = false;
       _dailyOpen = false;
+      _dayCounterOpen = false;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -222,6 +228,7 @@ class _AppShellState extends State<AppShell>
       _petEverOpened = true;
       _gamesOpen = false;
       _dailyOpen = false;
+      _dayCounterOpen = false;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -252,6 +259,23 @@ class _AppShellState extends State<AppShell>
       _petOpen = false;
       _gamesOpen = false;
       _dailyOpen = true;
+      _dayCounterOpen = false;
+      _showingDrawer = true;
+      _sheetOpen = false;
+    });
+    _sheetController.reverse();
+  }
+
+  void _openDayCounter() {
+    _clearTransientUi();
+    setState(() {
+      if (!_showingDrawer) _returnSection = _mainSection;
+      _drawerSection = null;
+      _dorhamiOpen = false;
+      _petOpen = false;
+      _gamesOpen = false;
+      _dailyOpen = false;
+      _dayCounterOpen = true;
       _showingDrawer = true;
       _sheetOpen = false;
     });
@@ -265,6 +289,7 @@ class _AppShellState extends State<AppShell>
       _petOpen = false;
       _gamesOpen = false;
       _dailyOpen = false;
+      _dayCounterOpen = false;
       _drawerSection = null;
       _showingDrawer = false;
       _mainSection = _returnSection;
@@ -339,6 +364,7 @@ class _AppShellState extends State<AppShell>
                         onPet: _openPet,
                         onGames: _openGames,
                         onDaily: _openDaily,
+                        onDayCounter: _openDayCounter,
                         onDemoEntry: _demoEntry,
                       ),
                       ShopPage(onHome: _home, onAsk: () => _open(Section.chat)),
@@ -349,6 +375,7 @@ class _AppShellState extends State<AppShell>
                         onPet: _openPet,
                         onGames: _openGames,
                         onDaily: _openDaily,
+                        onDayCounter: _openDayCounter,
                         onOccasions: () => _openDrawerPage(Section.occasions),
                       ),
                       OccasionsPage(onHome: _leaveDrawer),
@@ -384,6 +411,12 @@ class _AppShellState extends State<AppShell>
                         bottom: MediaQuery.viewInsetsOf(context).bottom,
                       ),
                       child: DailyQuestionPage(onHome: _leaveDrawer),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: DayCounterPage(onHome: _leaveDrawer),
                     ),
                   ],
                 ),
@@ -435,6 +468,7 @@ class _AppShellState extends State<AppShell>
                         onPet: _openPet,
                         onGames: _openGames,
                         onDaily: _openDaily,
+                        onDayCounter: _openDayCounter,
                         onDemoEntry: _demoEntry,
                       ),
                     ),
@@ -465,6 +499,7 @@ class _FeaturesSheet extends StatelessWidget {
     required this.onPet,
     required this.onGames,
     required this.onDaily,
+    required this.onDayCounter,
     required this.onDemoEntry,
   });
 
@@ -474,6 +509,7 @@ class _FeaturesSheet extends StatelessWidget {
   final VoidCallback onPet;
   final VoidCallback onGames;
   final VoidCallback onDaily;
+  final VoidCallback onDayCounter;
   final VoidCallback onDemoEntry;
 
   @override
@@ -509,6 +545,7 @@ class _FeaturesSheet extends StatelessWidget {
                   onPet: onPet,
                   onGames: onGames,
                   onDaily: onDaily,
+                  onDayCounter: onDayCounter,
                   onDemoEntry: onDemoEntry,
                 ),
               ),
@@ -528,6 +565,7 @@ class _SheetContent extends StatefulWidget {
     required this.onPet,
     required this.onGames,
     required this.onDaily,
+    required this.onDayCounter,
     required this.onDemoEntry,
   });
 
@@ -537,6 +575,7 @@ class _SheetContent extends StatefulWidget {
   final VoidCallback onPet;
   final VoidCallback onGames;
   final VoidCallback onDaily;
+  final VoidCallback onDayCounter;
   final VoidCallback onDemoEntry;
 
   @override
@@ -665,7 +704,7 @@ class _SheetContentState extends State<_SheetContent> {
                   _FeatureRow(
                     icon: Icons.calendar_month_outlined,
                     title: 'شمارش روزهای رابطه',
-                    onTap: widget.onDemoEntry,
+                    onTap: widget.onDayCounter,
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: Ui.xs),

@@ -12,6 +12,7 @@ class HomePage extends StatelessWidget {
     required this.onPet,
     required this.onGames,
     required this.onDaily,
+    required this.onDayCounter,
     required this.onDemoEntry,
   });
 
@@ -21,6 +22,7 @@ class HomePage extends StatelessWidget {
   final VoidCallback onPet;
   final VoidCallback onGames;
   final VoidCallback onDaily;
+  final VoidCallback onDayCounter;
   final VoidCallback onDemoEntry;
 
   static const _features = [
@@ -62,7 +64,7 @@ class HomePage extends StatelessWidget {
     (
       label: 'شمارش روزهای رابطه',
       icon: Icons.calendar_month_outlined,
-      action: 'demo',
+      action: 'dayCounter',
     ),
   ];
 
@@ -80,6 +82,8 @@ class HomePage extends StatelessWidget {
         onGames();
       case 'daily':
         onDaily();
+      case 'dayCounter':
+        onDayCounter();
       default:
         onDemoEntry();
     }

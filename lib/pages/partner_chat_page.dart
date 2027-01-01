@@ -13,6 +13,7 @@ class PartnerChatPage extends StatefulWidget {
     required this.onPet,
     required this.onGames,
     required this.onDaily,
+    required this.onDayCounter,
     required this.onOccasions,
   });
 
@@ -20,6 +21,7 @@ class PartnerChatPage extends StatefulWidget {
   final VoidCallback onPet;
   final VoidCallback onGames;
   final VoidCallback onDaily;
+  final VoidCallback onDayCounter;
   final VoidCallback onOccasions;
 
   @override
@@ -115,6 +117,8 @@ class _PartnerChatPageState extends State<PartnerChatPage> {
         widget.onGames();
       case 'سؤال روزانه':
         widget.onDaily();
+      case 'شمارش روزهای رابطه':
+        widget.onDayCounter();
       case 'مناسبت‌ها':
         widget.onOccasions();
       default:
