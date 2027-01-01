@@ -307,41 +307,58 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 520),
-                          child: ConstrainedBox(
-                            constraints:
-                                BoxConstraints(minHeight: minContentHeight),
-                            child: IntrinsicHeight(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _header(),
-                                  const SizedBox(height: 12),
-                                  const Spacer(),
-                                  _questionCard(question),
-                                  const SizedBox(height: 12),
-                                  const Spacer(),
-                                  AnimatedSize(
-                                    duration: const Duration(milliseconds: 320),
-                                    curve: Curves.easeOutCubic,
-                                    alignment: Alignment.topCenter,
-                                    child: _answerArea(),
+                          child: LayoutBuilder(
+                            builder: (context, box) {
+                              final width = box.maxWidth;
+                              final content = ConstrainedBox(
+                                constraints:
+                                    BoxConstraints(minHeight: minContentHeight),
+                                child: IntrinsicHeight(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _header(),
+                                      const SizedBox(height: 12),
+                                      const Spacer(),
+                                      _questionCard(question),
+                                      const SizedBox(height: 12),
+                                      const Spacer(),
+                                      AnimatedSize(
+                                        duration:
+                                            const Duration(milliseconds: 320),
+                                        curve: Curves.easeOutCubic,
+                                        alignment: Alignment.topCenter,
+                                        child: _answerArea(),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      const Spacer(),
+                                      _countdownCard(),
+                                      const SizedBox(height: 12),
+                                      const Spacer(),
+                                      _streakCard(),
+                                      const SizedBox(height: 14),
+                                      const Spacer(),
+                                      KeyedSubtree(
+                                        key: _buttonKey,
+                                        child: _button(),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 12),
-                                  const Spacer(),
-                                  _countdownCard(),
-                                  const SizedBox(height: 12),
-                                  const Spacer(),
-                                  _streakCard(),
-                                  const SizedBox(height: 14),
-                                  const Spacer(),
-                                  KeyedSubtree(
-                                    key: _buttonKey,
-                                    child: _button(),
-                                  ),
-                                ],
-                              ),
-                            ),
+                                ),
+                              );
+                              if (keyboardOpen) return content;
+                              return SizedBox(
+                                width: width,
+                                height: minContentHeight,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.topCenter,
+                                  child: SizedBox(width: width, child: content),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ),
