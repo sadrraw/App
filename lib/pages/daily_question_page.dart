@@ -63,6 +63,8 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
   DateTime? _lastSubmit;
   bool _followedKeyboard = false;
   Timer? _clock;
+  Offset? _pointerDownAt;
+  DateTime? _pointerDownTime;
 
   @override
   void initState() {
@@ -141,9 +143,8 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     }
 
     final viewport = _viewportKey.currentContext?.findRenderObject();
-    final field = _fieldKey.currentContext?.findRenderObject();
     final button = _buttonKey.currentContext?.findRenderObject();
-    if (viewport is! RenderBox || field is! RenderBox || button is! RenderBox) {
+    if (viewport is! RenderBox || button is! RenderBox) {
       return;
     }
     _followedKeyboard = true;
@@ -154,11 +155,13 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     final visibleBottom = keyboardTop < viewBottom ? keyboardTop : viewBottom;
     final buttonBottom = button.localToGlobal(Offset(0, button.size.height)).dy;
 
-    var delta = buttonBottom - (visibleBottom - 12);
-    // On very short screens keep the field itself on screen.
-    final room = field.localToGlobal(Offset.zero).dy - viewTop - 8;
-    if (delta > room) delta = room;
-    _animateTo(_scroll.offset + delta);
+    // Scroll the full distance: capping this to keep the field near the top
+    // left an empty background band between the button and the keyboard.
+    final delta = buttonBottom - (visibleBottom - 12);
+    final target = (_scroll.offset + delta)
+        .clamp(0.0, _scroll.position.maxScrollExtent)
+        .toDouble();
+    if ((target - _scroll.offset).abs() >= 0.5) _scroll.jumpTo(target);
   }
 
   void _animateTo(double offset) {
@@ -242,6 +245,13 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     });
   }
 
+  bool _insideKey(GlobalKey key, Offset global) {
+    final box = key.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return false;
+    final topLeft = box.localToGlobal(Offset.zero);
+    return (topLeft & box.size).contains(global);
+  }
+
   void _dismiss() {
     _focus.unfocus();
     // An untouched edit closes. A changed draft stays in the field.
@@ -286,9 +296,36 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
 
             return SafeArea(
               bottom: false,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _dismiss,
+              // A Listener, not a tap GestureDetector: only a real tap
+              // (almost no movement) dismisses the keyboard. Dragging to
+              // scroll while the keyboard is open must never close it.
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (event) {
+                  _pointerDownAt = event.position;
+                  _pointerDownTime = DateTime.now();
+                },
+                onPointerUp: (event) {
+                  final downAt = _pointerDownAt;
+                  final downTime = _pointerDownTime;
+                  _pointerDownAt = null;
+                  _pointerDownTime = null;
+                  if (downAt == null || downTime == null) return;
+                  final moved = (event.position - downAt).distance;
+                  final held = DateTime.now().difference(downTime);
+                  if (moved > 10 || held > const Duration(milliseconds: 400)) {
+                    return;
+                  }
+                  if (_insideKey(_fieldKey, event.position) ||
+                      _insideKey(_buttonKey, event.position)) {
+                    return;
+                  }
+                  _dismiss();
+                },
+                onPointerCancel: (_) {
+                  _pointerDownAt = null;
+                  _pointerDownTime = null;
+                },
                 child: Stack(
                   key: _viewportKey,
                   fit: StackFit.expand,
@@ -300,6 +337,8 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                     SingleChildScrollView(
                       controller: _scroll,
                       physics: const ClampingScrollPhysics(),
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.manual,
                       padding: EdgeInsets.fromLTRB(
                         16,
                         8,

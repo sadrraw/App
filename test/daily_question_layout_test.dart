@@ -55,6 +55,36 @@ void main() {
     expect((closed.padding! as EdgeInsets).bottom, 16);
   });
 
+  testWidgets('no empty band above keyboard; scrolling keeps keyboard open',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 752);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app());
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.byType(TextField));
+    await tester.pump(const Duration(milliseconds: 200));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Keyboard top is at 752 - 300 = 452; button must sit right above it.
+    final button = tester.getRect(find.text('ثبت جواب'));
+    expect(button.bottom, greaterThan(410),
+        reason: 'no empty background band above the keyboard');
+    expect(button.bottom, lessThanOrEqualTo(452));
+
+    // Dragging to scroll up to the question must not close the keyboard.
+    await tester.drag(
+        find.byType(SingleChildScrollView), const Offset(0, 180));
+    await tester.pump(const Duration(milliseconds: 400));
+    final editable =
+        tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.focusNode.hasFocus, isTrue,
+        reason: 'scrolling while keyboard open must not dismiss it');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('answered pill shows after reveal', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
