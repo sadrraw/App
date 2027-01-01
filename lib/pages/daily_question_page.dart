@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../theme.dart';
 import 'daily_question_bank.dart';
@@ -72,6 +73,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     WidgetsBinding.instance.addObserver(this);
     _focus.addListener(_onFocusChange);
     _clock = Timer.periodic(const Duration(seconds: 15), (_) => _sync());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _followKeyboard());
   }
 
   @override
@@ -127,9 +129,8 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
   // against the keyboard's top edge instead.
   void _followKeyboard() {
     if (!mounted || !_scroll.hasClients) return;
-    final view = View.of(context);
-    final ratio = view.devicePixelRatio;
-    final keyboard = view.viewInsets.bottom / ratio;
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom;
 
     if (keyboard <= 0) {
       if (_followedKeyboard) {
@@ -138,7 +139,6 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
       }
       return;
     }
-    if (!_focus.hasFocus) return;
 
     final viewport = _viewportKey.currentContext?.findRenderObject();
     final field = _fieldKey.currentContext?.findRenderObject();
@@ -150,7 +150,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
 
     final viewTop = viewport.localToGlobal(Offset.zero).dy;
     final viewBottom = viewTop + viewport.size.height;
-    final keyboardTop = view.physicalSize.height / ratio - keyboard;
+    final keyboardTop = media.size.height - keyboard;
     final visibleBottom = keyboardTop < viewBottom ? keyboardTop : viewBottom;
     final buttonBottom = button.localToGlobal(Offset(0, button.size.height)).dy;
 
@@ -253,64 +253,104 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
 
   @override
   Widget build(BuildContext context) {
-    final keyboard = MediaQuery.of(context).viewInsets.bottom;
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom;
+    final keyboardOpen = keyboard > 0;
+    final keyboardTop = media.size.height - keyboard;
     final count = dailyQuestionBank.length;
     final question = dailyQuestionBank[(_slot % count + count) % count];
+    if (keyboardOpen) _scheduleKeyboardFollow();
 
-    return Material(
-      color: Ui.background,
-      child: SafeArea(
-        bottom: false,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _dismiss,
-          child: Stack(
-            key: _viewportKey,
-            fit: StackFit.expand,
-            children: [
-              // Painted behind the scroll view; adds no scroll height.
-              const IgnorePointer(
-                child: CustomPaint(painter: _BackdropPainter()),
-              ),
-              SingleChildScrollView(
-                controller: _scroll,
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  8,
-                  16,
-                  keyboard > 0 ? keyboard + 12 : 16,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _header(),
-                        const SizedBox(height: 9),
-                        _questionCard(question),
-                        const SizedBox(height: 9),
-                        AnimatedSize(
-                          duration: const Duration(milliseconds: 320),
-                          curve: Curves.easeOutCubic,
-                          alignment: Alignment.topCenter,
-                          child: _answerArea(),
-                        ),
-                        const SizedBox(height: 9),
-                        _countdownCard(),
-                        const SizedBox(height: 9),
-                        _streakCard(),
-                        const SizedBox(height: 10),
-                        KeyedSubtree(key: _buttonKey, child: _button()),
-                      ],
+    return _KeyboardViewport(
+      keyboardOpen: keyboardOpen,
+      keyboardTop: keyboardTop,
+      child: Material(
+        color: Ui.background,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final viewportHeight = constraints.maxHeight;
+            final hiddenByKeyboard = keyboardOpen
+                ? (viewportHeight - keyboardTop)
+                    .clamp(0.0, double.infinity)
+                    .toDouble()
+                : 0.0;
+            final bottomPadding =
+                keyboardOpen ? hiddenByKeyboard + 12.0 : 16.0;
+            final safeTop = media.padding.top;
+            final minContentHeight =
+                (viewportHeight - safeTop - 8 - bottomPadding)
+                    .clamp(0.0, double.infinity)
+                    .toDouble();
+
+            return SafeArea(
+              bottom: false,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _dismiss,
+                child: Stack(
+                  key: _viewportKey,
+                  fit: StackFit.expand,
+                  children: [
+                    // Painted behind the scroll view; adds no scroll height.
+                    const IgnorePointer(
+                      child: CustomPaint(painter: _BackdropPainter()),
                     ),
-                  ),
+                    SingleChildScrollView(
+                      controller: _scroll,
+                      physics: const ClampingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        8,
+                        16,
+                        bottomPadding,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: ConstrainedBox(
+                            constraints:
+                                BoxConstraints(minHeight: minContentHeight),
+                            child: IntrinsicHeight(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _header(),
+                                  const SizedBox(height: 12),
+                                  const Spacer(),
+                                  _questionCard(question),
+                                  const SizedBox(height: 12),
+                                  const Spacer(),
+                                  AnimatedSize(
+                                    duration: const Duration(milliseconds: 320),
+                                    curve: Curves.easeOutCubic,
+                                    alignment: Alignment.topCenter,
+                                    child: _answerArea(),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  const Spacer(),
+                                  _countdownCard(),
+                                  const SizedBox(height: 12),
+                                  const Spacer(),
+                                  _streakCard(),
+                                  const SizedBox(height: 14),
+                                  const Spacer(),
+                                  KeyedSubtree(
+                                    key: _buttonKey,
+                                    child: _button(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -369,26 +409,26 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                   children: [
                     Text(
                       'سؤال روزانه',
-                      style: Ui.hero.copyWith(fontSize: 24, height: 1.25),
+                      style: Ui.hero.copyWith(fontSize: 27, height: 1.25),
                     ),
                     const SizedBox(width: 6),
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.only(bottom: 13),
                       child: Icon(
                         Icons.favorite_rounded,
-                        size: 17,
+                        size: 18,
                         color: Ui.rose,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   'هر ۱۲ ساعت یک سؤال جدید',
-                  style: Ui.note.copyWith(height: 1.3),
+                  style: Ui.note.copyWith(fontSize: 13, height: 1.3),
                 ),
               ),
             ],
@@ -450,7 +490,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -460,22 +500,22 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                     alignment: AlignmentDirectional.centerStart,
                     child: _statusPill(),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Center(child: _couple()),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 9),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Text(
                       question.text,
                       textAlign: TextAlign.center,
-                      style: Ui.heading.copyWith(fontSize: 20.5, height: 1.4),
+                      style: Ui.heading.copyWith(fontSize: 22.5, height: 1.4),
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                   Text(
                     question.category,
                     textAlign: TextAlign.center,
-                    style: Ui.note.copyWith(fontSize: 11.5, height: 1.3),
+                    style: Ui.note.copyWith(fontSize: 12.5, height: 1.3),
                   ),
                 ],
               ),
@@ -489,8 +529,8 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
   Widget _statusPill() {
     final answered = _answer != null;
     return Container(
-      constraints: const BoxConstraints(minHeight: 28),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+      constraints: const BoxConstraints(minHeight: 30),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
         color: Ui.white.withAlpha(235),
         borderRadius: BorderRadius.circular(20),
@@ -502,7 +542,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
           Flexible(
             child: Text(
               answered ? 'جواب دادید' : 'سؤال جدید',
-              style: Ui.action.copyWith(fontSize: 12, height: 1.3),
+              style: Ui.action.copyWith(fontSize: 12.5, height: 1.3),
             ),
           ),
           const SizedBox(width: 5),
@@ -520,26 +560,26 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     // Real profile photos (or ready-made avatars) replace these initial
     // circles when accounts connect.
     return SizedBox(
-      width: 100,
-      height: 64,
+      width: 108,
+      height: 70,
       child: Stack(
         children: [
           const Positioned(
             right: 0,
             top: 0,
-            child: _Avatar(letter: 'ش', size: 56),
+            child: _Avatar(letter: 'ش', size: 60),
           ),
           const Positioned(
             left: 0,
             top: 0,
-            child: _Avatar(letter: 'س', size: 56),
+            child: _Avatar(letter: 'س', size: 60),
           ),
           Positioned(
-            left: 36,
+            left: 38,
             bottom: 0,
             child: Container(
-              width: 28,
-              height: 28,
+              width: 30,
+              height: 30,
               decoration: BoxDecoration(
                 color: Ui.pink,
                 shape: BoxShape.circle,
@@ -599,8 +639,8 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
 
     return Container(
       key: _fieldKey,
-      constraints: const BoxConstraints(minHeight: 52),
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 8, 6),
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 7, 8, 7),
       decoration: BoxDecoration(
         color: Ui.white,
         borderRadius: BorderRadius.circular(20),
@@ -628,13 +668,17 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
               textAlign: TextAlign.right,
               scrollPadding: EdgeInsets.zero,
               cursorColor: Ui.primary,
-              style: Ui.body.copyWith(height: 1.5),
+              style: Ui.body.copyWith(fontSize: 14.5, height: 1.5),
               onChanged: (_) => _scheduleKeyboardFollow(),
               onTap: _scheduleKeyboardFollow,
               decoration: InputDecoration(
                 hintText: 'جوابت را اینجا بنویس...',
                 hintMaxLines: 1,
-                hintStyle: Ui.body.copyWith(color: Ui.muted, height: 1.5),
+                hintStyle: Ui.body.copyWith(
+                  fontSize: 14.5,
+                  color: Ui.muted,
+                  height: 1.5,
+                ),
                 counterText: '',
                 filled: false,
                 isDense: true,
@@ -649,13 +693,13 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
           GestureDetector(
             onTap: _focus.requestFocus,
             child: Container(
-              width: 38,
-              height: 38,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: Ui.pink,
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: Icon(Icons.edit_outlined, size: 20, color: Ui.primary),
+              child: Icon(Icons.edit_outlined, size: 21, color: Ui.primary),
             ),
           ),
         ],
@@ -665,14 +709,14 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
 
   Widget _infoCard({required Widget icon, required Widget child}) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 60),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      constraints: const BoxConstraints(minHeight: 74),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
       decoration: Ui.panel(mini: false),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: Ui.pink, shape: BoxShape.circle),
             child: icon,
@@ -684,14 +728,14 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     );
   }
 
-  TextStyle get _cardText => Ui.body.copyWith(fontSize: 13.5, height: 1.4);
+  TextStyle get _cardText => Ui.body.copyWith(fontSize: 14.5, height: 1.4);
 
   TextStyle get _accentText =>
       TextStyle(color: Ui.primary, fontWeight: FontWeight.bold);
 
   Widget _lockedCard() {
     return _infoCard(
-      icon: Icon(Icons.lock_rounded, size: 23, color: Ui.ruby),
+      icon: Icon(Icons.lock_rounded, size: 24, color: Ui.ruby),
       child: Text.rich(
         TextSpan(
           children: [
@@ -748,7 +792,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     }
 
     return _infoCard(
-      icon: Icon(Icons.access_time_rounded, size: 25, color: Ui.ruby),
+      icon: Icon(Icons.access_time_rounded, size: 26, color: Ui.ruby),
       child: Text.rich(
         TextSpan(
           children: [
@@ -768,10 +812,10 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
       icon: Stack(
         alignment: Alignment.center,
         children: [
-          Icon(Icons.local_fire_department_rounded, size: 32, color: Ui.blush),
+          Icon(Icons.local_fire_department_rounded, size: 36, color: Ui.blush),
           Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Icon(Icons.favorite_rounded, size: 16, color: Ui.ruby),
+            padding: const EdgeInsets.only(top: 9),
+            child: Icon(Icons.favorite_rounded, size: 18, color: Ui.ruby),
           ),
         ],
       ),
@@ -844,7 +888,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
           canRequestFocus: false,
           onTap: quiet ? _edit : _submit,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: const BoxConstraints(minHeight: 56),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
@@ -852,7 +896,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
               children: [
                 Icon(
                   quiet ? Icons.edit_outlined : Icons.favorite_rounded,
-                  size: 19,
+                  size: 20,
                   color: color,
                 ),
                 const SizedBox(width: 8),
@@ -860,7 +904,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                   child: Text(
                     quiet ? 'ویرایش جواب' : 'ثبت جواب',
                     textAlign: TextAlign.center,
-                    style: Ui.button.copyWith(fontSize: 16, color: color),
+                    style: Ui.button.copyWith(fontSize: 17, color: color),
                   ),
                 ),
               ],
@@ -941,6 +985,90 @@ class _FadeIn extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _KeyboardViewport extends SingleChildRenderObjectWidget {
+  const _KeyboardViewport({
+    required this.keyboardOpen,
+    required this.keyboardTop,
+    required super.child,
+  });
+
+  final bool keyboardOpen;
+  final double keyboardTop;
+
+  @override
+  _RenderKeyboardViewport createRenderObject(BuildContext context) {
+    return _RenderKeyboardViewport(
+      keyboardOpen: keyboardOpen,
+      keyboardTop: keyboardTop,
+    );
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderKeyboardViewport renderObject,
+  ) {
+    renderObject
+      ..keyboardOpen = keyboardOpen
+      ..keyboardTop = keyboardTop;
+  }
+}
+
+class _RenderKeyboardViewport extends RenderProxyBox {
+  _RenderKeyboardViewport({
+    required bool keyboardOpen,
+    required double keyboardTop,
+  })  : _keyboardOpen = keyboardOpen,
+        _keyboardTop = keyboardTop;
+
+  bool _keyboardOpen;
+  double _keyboardTop;
+
+  set keyboardOpen(bool value) {
+    if (_keyboardOpen == value) return;
+    _keyboardOpen = value;
+    markNeedsLayout();
+  }
+
+  set keyboardTop(double value) {
+    if (_keyboardTop == value) return;
+    _keyboardTop = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final hasWidth = constraints.hasBoundedWidth;
+    final hasHeight = constraints.hasBoundedHeight;
+    size = constraints.constrain(
+      Size(
+        hasWidth ? constraints.maxWidth : 0,
+        hasHeight ? constraints.maxHeight : 0,
+      ),
+    );
+    final child = this.child;
+    if (child == null) return;
+    var childHeight = size.height;
+    if (_keyboardOpen && hasHeight) {
+      final target = _keyboardTop;
+      if (target.isFinite && target > childHeight) childHeight = target;
+    }
+    child.layout(
+      BoxConstraints.tightFor(width: size.width, height: childHeight),
+      parentUsesSize: true,
+    );
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final child = this.child;
+    if (child == null) return false;
+    if (position.dx < 0 || position.dx > size.width) return false;
+    if (position.dy < 0 || position.dy > child.size.height) return false;
+    return child.hitTest(result, position: position);
   }
 }
 
