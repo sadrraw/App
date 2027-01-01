@@ -259,7 +259,6 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     final keyboardTop = media.size.height - keyboard;
     final count = dailyQuestionBank.length;
     final question = dailyQuestionBank[(_slot % count + count) % count];
-    if (keyboardOpen) _scheduleKeyboardFollow();
 
     return _KeyboardViewport(
       keyboardOpen: keyboardOpen,
@@ -277,8 +276,11 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
             final bottomPadding =
                 keyboardOpen ? hiddenByKeyboard + 12.0 : 16.0;
             final safeTop = media.padding.top;
-            final minContentHeight =
-                (viewportHeight - safeTop - 8 - bottomPadding)
+            // Keyboard open: natural height only, so the scroll view really
+            // can scroll field+button above the keyboard (no blank band).
+            final minContentHeight = keyboardOpen
+                ? 0.0
+                : (viewportHeight - safeTop - 8 - bottomPadding)
                     .clamp(0.0, double.infinity)
                     .toDouble();
 
@@ -304,7 +306,8 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                         16,
                         bottomPadding,
                       ),
-                      child: Center(
+                      child: Align(
+                        alignment: Alignment.topCenter,
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 520),
                           child: LayoutBuilder(
@@ -320,10 +323,10 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                                         CrossAxisAlignment.stretch,
                                     children: [
                                       _header(),
-                                      const SizedBox(height: 12),
+                                      const SizedBox(height: 7),
                                       const Spacer(),
                                       _questionCard(question),
-                                      const SizedBox(height: 12),
+                                      const SizedBox(height: 8),
                                       const Spacer(),
                                       AnimatedSize(
                                         duration:
@@ -332,13 +335,13 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                                         alignment: Alignment.topCenter,
                                         child: _answerArea(),
                                       ),
-                                      const SizedBox(height: 12),
+                                      const SizedBox(height: 7),
                                       const Spacer(),
                                       _countdownCard(),
-                                      const SizedBox(height: 12),
+                                      const SizedBox(height: 8),
                                       const Spacer(),
                                       _streakCard(),
-                                      const SizedBox(height: 14),
+                                      const SizedBox(height: 10),
                                       const Spacer(),
                                       KeyedSubtree(
                                         key: _buttonKey,
@@ -348,16 +351,9 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                                   ),
                                 ),
                               );
-                              if (keyboardOpen) return content;
-                              return SizedBox(
-                                width: width,
-                                height: minContentHeight,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.topCenter,
-                                  child: SizedBox(width: width, child: content),
-                                ),
-                              );
+                              // Never shrink the whole page to fit: on short
+                              // screens it scrolls as real content instead.
+                              return SizedBox(width: width, child: content);
                             },
                           ),
                         ),
@@ -426,7 +422,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                   children: [
                     Text(
                       'سؤال روزانه',
-                      style: Ui.hero.copyWith(fontSize: 27, height: 1.25),
+                      style: Ui.hero.copyWith(fontSize: 25, height: 1.25),
                     ),
                     const SizedBox(width: 6),
                     Padding(
@@ -507,7 +503,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -519,13 +515,13 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
                   ),
                   const SizedBox(height: 3),
                   Center(child: _couple()),
-                  const SizedBox(height: 9),
+                  const SizedBox(height: 8),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Text(
                       question.text,
                       textAlign: TextAlign.center,
-                      style: Ui.heading.copyWith(fontSize: 22.5, height: 1.4),
+                      style: Ui.heading.copyWith(fontSize: 21.5, height: 1.4),
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -577,22 +573,22 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     // Real profile photos (or ready-made avatars) replace these initial
     // circles when accounts connect.
     return SizedBox(
-      width: 108,
-      height: 70,
+      width: 100,
+      height: 58,
       child: Stack(
         children: [
           const Positioned(
             right: 0,
             top: 0,
-            child: _Avatar(letter: 'ش', size: 60),
+            child: _Avatar(letter: 'ش', size: 52),
           ),
           const Positioned(
             left: 0,
             top: 0,
-            child: _Avatar(letter: 'س', size: 60),
+            child: _Avatar(letter: 'س', size: 52),
           ),
           Positioned(
-            left: 38,
+            left: 35,
             bottom: 0,
             child: Container(
               width: 30,
@@ -625,7 +621,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _field(),
-          const SizedBox(height: 9),
+          const SizedBox(height: 8),
           _lockedCard(),
         ],
       );
@@ -641,7 +637,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
             key: ValueKey('mine-$_slot'),
             child: _answerCard('شما', 'ش', answer),
           ),
-        const SizedBox(height: 9),
+        const SizedBox(height: 8),
         _FadeIn(
           key: ValueKey('partner-$_slot'),
           child: _answerCard(_partnerName, 'س', _demoPartnerAnswer),
@@ -656,7 +652,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
 
     return Container(
       key: _fieldKey,
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsetsDirectional.fromSTEB(14, 7, 8, 7),
       decoration: BoxDecoration(
         color: Ui.white,
@@ -726,14 +722,14 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
 
   Widget _infoCard({required Widget icon, required Widget child}) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 74),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+      constraints: const BoxConstraints(minHeight: 62),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: Ui.panel(mini: false),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 44,
+            height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: Ui.pink, shape: BoxShape.circle),
             child: icon,
@@ -745,7 +741,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
     );
   }
 
-  TextStyle get _cardText => Ui.body.copyWith(fontSize: 14.5, height: 1.4);
+  TextStyle get _cardText => Ui.body.copyWith(fontSize: 13.5, height: 1.35);
 
   TextStyle get _accentText =>
       TextStyle(color: Ui.primary, fontWeight: FontWeight.bold);
@@ -771,7 +767,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
   Widget _answerCard(String name, String letter, String text) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(11),
       decoration: Ui.panel(mini: false),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -779,14 +775,14 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
         children: [
           Row(
             children: [
-              _Avatar(letter: letter, size: 42),
+              _Avatar(letter: letter, size: 36),
               const SizedBox(width: 10),
               Expanded(child: Text(name, style: Ui.title)),
               Icon(Icons.favorite_rounded, size: 16, color: Ui.rose),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(text, style: Ui.body.copyWith(height: 1.8)),
+          const SizedBox(height: 5),
+          Text(text, style: Ui.body.copyWith(height: 1.55)),
         ],
       ),
     );
@@ -905,7 +901,7 @@ class _DailyQuestionPageState extends State<DailyQuestionPage>
           canRequestFocus: false,
           onTap: quiet ? _edit : _submit,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 56),
+            constraints: const BoxConstraints(minHeight: 52),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
