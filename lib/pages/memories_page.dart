@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../theme.dart';
 
@@ -21,6 +23,11 @@ const List<IconData> _typeIcons = [
   Icons.brush_outlined,
 ];
 const int _stickerCount = 8;
+const int _maxStickers = 6;
+
+// Element gestures.
+const double _handleReach = 22; // 44px touch target around each handle
+const double _snapAngle = 4 * math.pi / 180;
 
 String _fa(Object value) => value.toString().replaceAllMapped(
       RegExp(r'[0-9]'),
@@ -37,6 +44,21 @@ void _pop(BuildContext context, [Object? result]) {
   Navigator.of(context).pop(result);
 }
 
+Offset _rotate(Offset p, double angle) {
+  final double c = math.cos(angle);
+  final double s = math.sin(angle);
+  return Offset(p.dx * c - p.dy * s, p.dx * s + p.dy * c);
+}
+
+double _angleOf(Offset p) => math.atan2(p.dy, p.dx);
+
+double _wrapAngle(double angle) => math.atan2(math.sin(angle), math.cos(angle));
+
+Offset _keepOnPage(Offset p, Size page) => Offset(
+      p.dx.clamp(page.width * 0.02, page.width * 0.98).toDouble(),
+      p.dy.clamp(page.height * 0.02, page.height * 0.98).toDouble(),
+    );
+
 class _Stroke {
   _Stroke(this.color, this.width, this.points);
   final Color color;
@@ -51,6 +73,51 @@ class _Drawing {
   final double aspect;
 }
 
+// ------------------------------------------------------------------ model
+
+enum _Kind { drawing, photo, title, date, body, place, voice, sticker }
+
+int _lastElementId = 0;
+
+// One movable item on a diary page. The transform is normalized to the page:
+// centre (cx, cy), width fraction (w) and rotation in radians. A null value
+// means "follow the default scrapbook layout". List order is the paint order.
+class _Element {
+  _Element(this.kind, {this.scene, this.sticker = 0, this.slot = 0}) : id = ++_lastElementId;
+
+  final int id;
+  final _Kind kind;
+
+  // Photo content: a demo scene or uploaded bytes. The bytes sync to shared
+  // storage with the backend later.
+  int? scene;
+  Uint8List? bytes;
+  double imageAspect = 4 / 3;
+
+  // Sticker content and its preset default spot.
+  final int sticker;
+  final int slot;
+
+  double? cx;
+  double? cy;
+  double? w;
+  double? angle;
+  double zoom = 1; // text size factor after resizing title or body
+  bool touched = false; // moved, resized or rotated by the user
+
+  bool get isText => kind == _Kind.title || kind == _Kind.body;
+
+  // Untouched elements go back to the default layout when content changes.
+  void release() {
+    if (touched) return;
+    cx = null;
+    cy = null;
+    w = null;
+    angle = null;
+    zoom = 1;
+  }
+}
+
 class _Memory {
   _Memory({
     required this.id,
@@ -58,21 +125,89 @@ class _Memory {
     this.title = '',
     this.body = '',
     this.place = '',
-    this.scene,
+    int? scene,
     this.voice = 0,
     List<int>? stickers,
-  }) : stickers = stickers ?? <int>[];
+  }) {
+    if (scene != null) elements.add(_Element(_Kind.photo, scene: scene));
+    elements.add(_Element(_Kind.title));
+    elements.add(_Element(_Kind.date));
+    elements.add(_Element(_Kind.body));
+    if (place.isNotEmpty) elements.add(_Element(_Kind.place));
+    if (voice > 0) elements.add(_Element(_Kind.voice));
+    for (final kind in stickers ?? <int>[]) {
+      addSticker(kind);
+    }
+  }
 
   final int id;
   final String date;
   String title;
   String body;
   String place;
-  int? scene;
   int voice;
-  final List<int> stickers;
+  final List<_Element> elements = <_Element>[];
   List<_Stroke> strokes = <_Stroke>[];
   double aspect = 1.2;
+
+  _Element? element(_Kind kind) {
+    for (final e in elements) {
+      if (e.kind == kind) return e;
+    }
+    return null;
+  }
+
+  bool get hasPhoto => element(_Kind.photo) != null;
+
+  int get stickerTotal => elements.where((e) => e.kind == _Kind.sticker).length;
+
+  bool hasSticker(int kind) => elements.any((e) => e.kind == _Kind.sticker && e.sticker == kind);
+
+  void addSticker(int kind) {
+    final used = elements.where((e) => e.kind == _Kind.sticker).map((e) => e.slot).toSet();
+    int slot = 0;
+    while (slot < _maxStickers - 1 && used.contains(slot)) {
+      slot++;
+    }
+    elements.add(_Element(_Kind.sticker, sticker: kind, slot: slot));
+  }
+
+  void removeSticker(int kind) {
+    elements.removeWhere((e) => e.kind == _Kind.sticker && e.sticker == kind);
+  }
+
+  _Element ensure(_Kind kind) {
+    final existing = element(kind);
+    if (existing != null) return existing;
+    final created = _Element(kind);
+    if (kind == _Kind.drawing) {
+      elements.insert(0, created);
+    } else if (kind == _Kind.photo) {
+      final bool overDrawing = elements.isNotEmpty && elements.first.kind == _Kind.drawing;
+      elements.insert(overDrawing ? 1 : 0, created);
+    } else {
+      elements.add(created);
+    }
+    return created;
+  }
+
+  void removeKind(_Kind kind) => elements.removeWhere((e) => e.kind == kind);
+
+  // Removes one element together with the content it shows.
+  void remove(_Element element) {
+    elements.remove(element);
+    if (element.kind == _Kind.title) title = '';
+    if (element.kind == _Kind.body) body = '';
+    if (element.kind == _Kind.place) place = '';
+    if (element.kind == _Kind.voice) voice = 0;
+    if (element.kind == _Kind.drawing) strokes = <_Stroke>[];
+  }
+
+  void release([Set<_Kind>? kinds]) {
+    for (final e in elements) {
+      if (kinds == null || kinds.contains(e.kind)) e.release();
+    }
+  }
 }
 
 List<_Memory> _seed() => <_Memory>[
@@ -90,6 +225,280 @@ List<_Memory> _seed() => <_Memory>[
       _Memory(id: 12, title: 'یک سال با هم', date: '۱۲ اردیبهشت', body: 'یک سال گذشت و هنوز همون ذوق اول.', place: 'کافه بهار', scene: 5, voice: 33, stickers: [4, 0, 1]),
     ];
 
+// ------------------------------------------------------------------ layout
+
+class _Metrics {
+  const _Metrics(this.base, this.scaler, this.ts);
+  final TextStyle base;
+  final TextScaler scaler;
+  final double ts;
+
+  Size measure(String text, TextStyle style, double maxWidth, int maxLines) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: base.merge(style)),
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.center,
+      textScaler: scaler,
+      maxLines: maxLines,
+      ellipsis: '…',
+    )..layout(maxWidth: math.max(1.0, maxWidth));
+    final size = Size(painter.width.ceilToDouble(), painter.height.ceilToDouble());
+    painter.dispose();
+    return size;
+  }
+}
+
+// The default scrapbook slots of a page, in page pixels.
+class _Grid {
+  _Grid(this.page, double ts)
+      : caption = 34 * ts,
+        body = 42 * ts,
+        number = 18 * ts,
+        line = 15 * 1.8 * ts;
+
+  static const double top = 31;
+  static const double bottom = 6;
+  static const double side = 14;
+
+  final Size page;
+  final double caption;
+  final double body;
+  final double number;
+  final double line;
+
+  double get contentWidth => math.max(1.0, page.width - side * 2);
+  double get photo => math.max(
+        0.0,
+        math.min(page.height - top - bottom - caption - body - number - 44 - 6, (page.height + 6) * 0.46),
+      );
+  double get slot => math.max(0.0, photo - 10);
+  double get frameWidth => math.max(0.0, math.min(slot * 0.94, contentWidth - 100));
+  double get areaTop => top + caption + 4;
+  double get areaHeight => photo + body;
+  double get rowY => page.height - bottom - number - 2 - 22;
+}
+
+class _Placed {
+  _Placed(
+    this.element,
+    this.center,
+    this.size,
+    this.angle,
+    this.frame, {
+    required this.design,
+    this.style,
+    this.lines = 1,
+  });
+
+  final _Element element;
+  final Offset center;
+  final Size size;
+  final double angle;
+  final Rect frame; // visible bounds, unrotated, relative to the centre
+  final Size design; // natural size of uniformly scaled content
+  final TextStyle? style;
+  final int lines;
+
+  Offset get visualCenter => center + _rotate(frame.center, angle);
+}
+
+Size _photoDesign(_Element e) {
+  if (e.bytes == null) return const Size(164, 164 / 0.94);
+  final double aspect = e.imageAspect.clamp(0.7, 1.6).toDouble();
+  return Size(164, 152 / aspect + 21);
+}
+
+Size _placeDesign(String place, _Metrics metrics) {
+  final text = metrics.measure(_fa(place), Ui.label.copyWith(height: 1.3), 190, 1);
+  return Size(text.width + 44, 34);
+}
+
+// Bounds of the ink, so a drawing is selected by its strokes, not the canvas.
+Rect _inkBounds(List<_Stroke> strokes, Size canvas) {
+  double left = 1;
+  double top = 1;
+  double right = 0;
+  double bottom = 0;
+  double thick = 0;
+  for (final stroke in strokes) {
+    thick = math.max(thick, stroke.width);
+    for (final p in stroke.points) {
+      left = math.min(left, p.dx);
+      top = math.min(top, p.dy);
+      right = math.max(right, p.dx);
+      bottom = math.max(bottom, p.dy);
+    }
+  }
+  if (right < left || bottom < top) {
+    return Rect.fromCenter(center: Offset.zero, width: canvas.width, height: canvas.height);
+  }
+  final rect = Rect.fromLTRB(
+    (left - 0.5) * canvas.width,
+    (top - 0.5) * canvas.height,
+    (right - 0.5) * canvas.width,
+    (bottom - 0.5) * canvas.height,
+  ).inflate(thick * canvas.width / 2 + 2);
+  return Rect.fromCenter(
+    center: rect.center,
+    width: math.max(36.0, rect.width),
+    height: math.max(36.0, rect.height),
+  );
+}
+
+List<_Placed> _layoutPage(_Memory m, Size page, _Metrics metrics) {
+  final grid = _Grid(page, metrics.ts);
+  final double width = page.width;
+  final bool hasPhoto = m.hasPhoto;
+
+  // Title and date share one centred caption row until the user moves them.
+  final date = m.element(_Kind.date);
+  Size dateDesign = Size.zero;
+  Size dateSize = Size.zero;
+  if (date != null) {
+    final text = metrics.measure(_fa(m.date), Ui.note.copyWith(height: 1.3), 220, 1);
+    dateDesign = Size(text.width + 18, math.max(14.0, text.height));
+    final double w = date.w == null ? dateDesign.width : date.w! * width;
+    dateSize = Size(w, w * dateDesign.height / dateDesign.width);
+  }
+
+  final title = m.element(_Kind.title);
+  Size titleSize = Size.zero;
+  TextStyle? titleStyle;
+  int titleLines = 1;
+  if (title != null) {
+    final double font = (20 * math.sqrt(title.zoom)).clamp(15.0, 26.0).toDouble();
+    final style = Ui.heading.copyWith(fontSize: font, height: 1.3, color: m.title.isEmpty ? Ui.muted : Ui.ink);
+    final double captionWidth = grid.contentWidth - (hasPhoto ? 0.0 : 52.0);
+    final double maxWidth = title.w != null
+        ? title.w! * width
+        : math.max(48.0, captionWidth - (date == null ? 0.0 : dateSize.width + 10));
+    titleLines = title.w == null ? 1 : 3;
+    final text = metrics.measure(m.title.isEmpty ? 'خاطره تازه' : _fa(m.title), style, maxWidth, titleLines);
+    titleSize = Size(title.w != null ? maxWidth : math.min(maxWidth, text.width + 2), text.height + 4);
+    titleStyle = style;
+  }
+
+  final double captionY = hasPhoto ? _Grid.top + grid.photo + 4 + grid.caption / 2 : _Grid.top + grid.caption / 2;
+  final double gap = date != null && title != null ? 10.0 : 0.0;
+  final double start = (width - dateSize.width - gap - titleSize.width) / 2;
+  final dateSpot = Offset(start + dateSize.width / 2, captionY);
+  final titleSpot = Offset(start + dateSize.width + gap + titleSize.width / 2, captionY);
+
+  final result = <_Placed>[];
+  for (final e in m.elements) {
+    Size size = Size.zero;
+    Size design = Size.zero;
+    Offset spot = Offset.zero;
+    double tilt = 0;
+    TextStyle? style;
+    int lines = 1;
+    Rect? ink;
+
+    switch (e.kind) {
+      case _Kind.photo:
+        design = _photoDesign(e);
+        final double ratio = design.width / design.height;
+        final double fitted = math.max(56.0, math.min(grid.contentWidth - 100, grid.slot * ratio));
+        final double w = e.w == null ? fitted : e.w! * width;
+        size = Size(w, w / ratio);
+        spot = Offset(width / 2, _Grid.top + 5 + grid.slot / 2);
+        tilt = -3 * math.pi / 180;
+        break;
+      case _Kind.title:
+        size = titleSize;
+        spot = titleSpot;
+        style = titleStyle;
+        lines = titleLines;
+        break;
+      case _Kind.date:
+        design = dateDesign;
+        size = dateSize;
+        spot = dateSpot;
+        break;
+      case _Kind.body:
+        if (m.body.isEmpty) {
+          // Text pages keep a soft heart placeholder; photo pages show nothing.
+          if (hasPhoto) continue;
+          design = const Size(30, 30);
+          final double w = e.w == null ? 30.0 : e.w! * width;
+          size = Size(w, w);
+          spot = Offset(width / 2, grid.areaTop + grid.areaHeight / 2);
+        } else {
+          final double font = ((hasPhoto ? 14 : 15) * math.sqrt(e.zoom)).clamp(12.0, 18.0).toDouble();
+          final bodyStyle = Ui.body.copyWith(fontSize: font, height: hasPhoto ? 1.45 : 1.8);
+          final double maxWidth = e.w != null ? e.w! * width : grid.contentWidth - (hasPhoto ? 0.0 : 56.0);
+          lines = hasPhoto ? 2 : math.max(1, (grid.areaHeight / grid.line).floor());
+          final text = metrics.measure(_fa(m.body), bodyStyle, maxWidth, lines);
+          size = Size(e.w != null ? maxWidth : math.min(maxWidth, text.width + 2), text.height);
+          style = bodyStyle;
+          spot = Offset(
+            width / 2,
+            hasPhoto
+                ? _Grid.top + grid.photo + 4 + grid.caption + grid.body / 2
+                : grid.areaTop + text.height / 2,
+          );
+        }
+        break;
+      case _Kind.place:
+        if (m.place.isEmpty) continue;
+        design = _placeDesign(m.place, metrics);
+        final double room = math.max(60.0, grid.contentWidth - (m.voice > 0 ? 156 : 0));
+        final double w = e.w == null ? math.min(design.width, room) : e.w! * width;
+        size = Size(w, w * design.height / design.width);
+        spot = Offset(width - _Grid.side - w / 2, grid.rowY);
+        break;
+      case _Kind.voice:
+        if (m.voice <= 0) continue;
+        design = const Size(148, 42);
+        final double w = e.w == null ? 148.0 : e.w! * width;
+        size = Size(w, w * 42 / 148);
+        spot = Offset(_Grid.side + w / 2, grid.rowY);
+        break;
+      case _Kind.sticker:
+        design = const Size(24, 24);
+        final double w = e.w == null ? 24.0 : e.w! * width;
+        size = Size(w, w);
+        const right = [true, false, true, false, true, false];
+        final int s = e.slot.clamp(0, _maxStickers - 1).toInt();
+        tilt = s.isEven ? 0.18 : -0.18;
+        if (hasPhoto) {
+          const vertical = [0.06, 0.28, 0.42, 0.57, 0.80, 0.90];
+          final double sideRoom = (grid.contentWidth - grid.frameWidth) / 2;
+          final double inset = math.max(0.0, math.min(sideRoom - 42, 30.0));
+          final horizontal = [0.0, inset, inset, 0.0, 2.0, inset];
+          final double left = right[s] ? grid.contentWidth - horizontal[s] - 24 : horizontal[s];
+          final double run = math.max(0.0, grid.photo - 24);
+          spot = Offset(_Grid.side + left + 12, _Grid.top + run * vertical[s] + 12);
+        } else {
+          const vertical = [0.02, 0.22, 0.42, 0.62, 0.82, 0.96];
+          final double left = right[s] ? grid.contentWidth - 25 : 1.0;
+          final double run = math.max(0.0, grid.areaHeight - 24);
+          spot = Offset(_Grid.side + left + 12, grid.areaTop + run * vertical[s] + 12);
+        }
+        break;
+      case _Kind.drawing:
+        if (m.strokes.isEmpty) continue;
+        final double ratio = m.aspect > 0 ? m.aspect : 1.2;
+        final double w = e.w == null ? math.min(page.width, page.height * ratio) : e.w! * width;
+        size = Size(w, w / ratio);
+        spot = Offset(width / 2, page.height / 2);
+        ink = _inkBounds(m.strokes, size);
+        break;
+    }
+
+    final Rect frame = ink ?? Rect.fromCenter(center: Offset.zero, width: size.width, height: size.height);
+    final double angle = e.angle ?? tilt;
+    Offset center = e.cx == null || e.cy == null ? spot : Offset(e.cx! * page.width, e.cy! * page.height);
+    // Nothing can ever be lost outside the page.
+    final seen = center + _rotate(frame.center, angle);
+    center += _keepOnPage(seen, page) - seen;
+    result.add(_Placed(e, center, size, angle, frame, design: design, style: style, lines: lines));
+  }
+  return result;
+}
+
+// ------------------------------------------------------------------ page
+
 class MemoriesPage extends StatefulWidget {
   const MemoriesPage({super.key, required this.onHome});
   final VoidCallback onHome;
@@ -104,6 +513,11 @@ class _MemoriesPageState extends State<MemoriesPage> {
   late final PageController _controller;
   late int _nextId;
   bool _busy = false;
+
+  bool _editing = false;
+  int? _selected;
+  Size? _pageSize; // last measured diary page, used to freeze transforms
+  _Metrics? _metrics;
 
   Timer? _playTimer;
   int? _playId;
@@ -122,8 +536,12 @@ class _MemoriesPageState extends State<MemoriesPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Only playback stops when the page is hidden; diary state is kept.
-    if (!TickerMode.of(context)) _resetPlayback();
+    // Playback and edit mode stop when the page is hidden; diary state is kept.
+    if (!TickerMode.of(context)) {
+      _resetPlayback();
+      _editing = false;
+      _selected = null;
+    }
   }
 
   @override
@@ -132,6 +550,8 @@ class _MemoriesPageState extends State<MemoriesPage> {
     _controller.dispose();
     super.dispose();
   }
+
+  _Memory get _current => _pages[_index.clamp(0, _pages.length - 1).toInt()];
 
   // ---------------------------------------------------------------- playback
 
@@ -186,12 +606,13 @@ class _MemoriesPageState extends State<MemoriesPage> {
     if (target == _index) return;
     setState(() {
       _resetPlayback();
+      _selected = null;
       _index = target;
     });
   }
 
   void _scrubTo(int value) {
-    if (_pages.isEmpty) return;
+    if (_pages.isEmpty || _editing) return;
     final target = value.clamp(0, _pages.length - 1).toInt();
     if (target == _index) return;
     setState(() {
@@ -208,12 +629,92 @@ class _MemoriesPageState extends State<MemoriesPage> {
     });
   }
 
+  // ---------------------------------------------------------------- edit mode
+
+  void _enterEdit() {
+    if (_busy || !mounted || _pages.isEmpty || _editing) return;
+    // Settles a half finished flip before the pager is locked.
+    if (_controller.hasClients) _controller.jumpToPage(_index);
+    setState(() {
+      _resetPlayback();
+      _freeze(_current);
+      _editing = true;
+      _selected = null;
+    });
+  }
+
+  void _exitEdit() {
+    if (!_editing || !mounted) return;
+    setState(() {
+      _editing = false;
+      _selected = null;
+    });
+  }
+
+  // Stores the current normalized transforms, so that deleting or changing one
+  // element never shifts the others while editing.
+  void _freeze(_Memory m) {
+    final page = _pageSize;
+    final metrics = _metrics;
+    if (page == null || metrics == null) return;
+    for (final p in _layoutPage(m, page, metrics)) {
+      final e = p.element;
+      if (e.cx == null) {
+        e.cx = p.center.dx / page.width;
+        e.cy = p.center.dy / page.height;
+        e.angle = p.angle;
+      }
+      if (!e.isText) e.w ??= p.size.width / page.width;
+    }
+  }
+
+  void _select(int? id) {
+    if (!mounted || !_editing || _selected == id) return;
+    setState(() => _selected = id);
+  }
+
+  void _deleteSelected() {
+    if (!_editing || _pages.isEmpty) return;
+    final m = _current;
+    final at = m.elements.indexWhere((e) => e.id == _selected);
+    if (at < 0) return;
+    final element = m.elements[at];
+    setState(() {
+      m.remove(element);
+      _selected = null;
+      if (element.kind == _Kind.photo) {
+        // Same result as «حذف عکس»: the page becomes a text page.
+        m.release();
+        _freeze(m);
+      }
+    });
+  }
+
+  // Swaps the selected element with its visible neighbour in paint order.
+  void _shiftLayer(int step) {
+    final page = _pageSize;
+    final metrics = _metrics;
+    if (!_editing || _pages.isEmpty || page == null || metrics == null) return;
+    final m = _current;
+    final visible = _layoutPage(m, page, metrics).map((p) => p.element).toList();
+    final at = visible.indexWhere((e) => e.id == _selected);
+    final to = at + step;
+    if (at < 0 || to < 0 || to >= visible.length) return;
+    final from = m.elements.indexOf(visible[at]);
+    final target = m.elements.indexOf(visible[to]);
+    setState(() {
+      m.elements[from] = visible[to];
+      m.elements[target] = visible[at];
+    });
+  }
+
   // ---------------------------------------------------------------- actions
 
   Future<void> _guard(Future<void> Function() action) async {
     if (_busy || !mounted) return;
     _busy = true;
     _stopPlayback();
+    _exitEdit();
     try {
       await action();
     } finally {
@@ -240,9 +741,29 @@ class _MemoriesPageState extends State<MemoriesPage> {
   Future<void> _runEditor(int type, _Memory m) async {
     if (!mounted) return;
     if (type == 0) {
-      final result = await _sheet<int>(_PhotoSheet(current: m.scene));
+      final photo = m.element(_Kind.photo);
+      final result = await _sheet<_PhotoResult>(_PhotoSheet(
+        current: photo == null || photo.bytes != null ? null : photo.scene,
+        hasPhoto: photo != null,
+      ));
       if (!mounted || result == null) return;
-      setState(() => m.scene = result < 0 ? null : result);
+      if (result.failed) {
+        _snack('عکس انتخاب نشد، دوباره تلاش کن');
+        return;
+      }
+      setState(() {
+        if (result.remove) {
+          m.removeKind(_Kind.photo);
+          m.release();
+          return;
+        }
+        final bool added = !m.hasPhoto;
+        final element = m.ensure(_Kind.photo);
+        element.bytes = result.bytes;
+        element.scene = result.bytes == null ? result.scene : null;
+        element.imageAspect = result.aspect;
+        if (added) m.release();
+      });
     } else if (type == 1) {
       final result = await _sheet<List<String>>(
         _TextSheet(title: m.title, body: m.body),
@@ -250,17 +771,49 @@ class _MemoriesPageState extends State<MemoriesPage> {
       );
       if (!mounted || result == null) return;
       setState(() {
+        final bool wasEmpty = m.body.isEmpty;
         m.title = _fa(result[0]);
         m.body = _fa(result[1]);
+        m.ensure(_Kind.title);
+        m.ensure(_Kind.date);
+        final body = m.ensure(_Kind.body);
+        if (wasEmpty != m.body.isEmpty) {
+          body.w = null;
+          body.zoom = 1;
+        }
+        m.release({_Kind.title, _Kind.date, _Kind.body});
       });
     } else if (type == 2) {
       final result = await _sheet<int>(_VoiceSheet(seconds: m.voice));
       if (!mounted || result == null) return;
-      setState(() => m.voice = result);
+      setState(() {
+        m.voice = result;
+        if (result > 0) {
+          m.ensure(_Kind.voice);
+        } else {
+          m.removeKind(_Kind.voice);
+        }
+      });
     } else if (type == 3) {
       final result = await _sheet<String>(_PlaceSheet(place: m.place), drag: false);
       if (!mounted || result == null) return;
-      setState(() => m.place = _fa(result));
+      setState(() {
+        final old = m.element(_Kind.place);
+        final metrics = _metrics;
+        final String next = _fa(result);
+        // A resized chip keeps its text size when the name changes.
+        if (old != null && old.w != null && metrics != null && m.place.isNotEmpty && next.isNotEmpty) {
+          final double ratio = _placeDesign(next, metrics).width / _placeDesign(m.place, metrics).width;
+          old.w = (old.w! * ratio).clamp(0.2, 0.9).toDouble();
+        }
+        m.place = next;
+        if (next.isEmpty) {
+          m.removeKind(_Kind.place);
+        } else {
+          m.ensure(_Kind.place);
+          m.release({_Kind.place});
+        }
+      });
     } else if (type == 4) {
       await _sheet<void>(_StickerSheet(memory: m, onChanged: _refresh));
     } else {
@@ -272,6 +825,11 @@ class _MemoriesPageState extends State<MemoriesPage> {
       setState(() {
         m.strokes = result.strokes;
         m.aspect = result.aspect;
+        if (result.strokes.isEmpty) {
+          m.removeKind(_Kind.drawing);
+        } else {
+          m.ensure(_Kind.drawing);
+        }
       });
     }
   }
@@ -288,9 +846,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
 
   void _chip(int type) {
     _guard(() async {
-      final m = _pages.isEmpty
-          ? _createPage()
-          : _pages[_index.clamp(0, _pages.length - 1).toInt()];
+      final m = _pages.isEmpty ? _createPage() : _current;
       await _runEditor(type, m);
     });
   }
@@ -304,13 +860,15 @@ class _MemoriesPageState extends State<MemoriesPage> {
   }
 
   void _openViewer(_Memory m) {
-    final scene = m.scene;
-    if (scene == null) return;
+    final photo = m.element(_Kind.photo);
+    if (photo == null || _editing) return;
     _guard(() async {
       await showDialog<void>(
         context: context,
         builder: (_) => _PhotoViewer(
-          scene: scene,
+          scene: photo.scene ?? 0,
+          bytes: photo.bytes,
+          aspect: photo.imageAspect,
           title: m.title.isEmpty ? 'خاطره تازه' : m.title,
         ),
       );
@@ -320,7 +878,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
   void _openMenu() {
     _guard(() async {
       if (_pages.isEmpty) return;
-      final m = _pages[_index.clamp(0, _pages.length - 1).toInt()];
+      final m = _current;
       final wanted = await _sheet<bool>(
         _MenuSheet(title: 'صفحه ${_fa(_index + 1)} از ${_fa(_pages.length)}'),
       );
@@ -364,138 +922,207 @@ class _MemoriesPageState extends State<MemoriesPage> {
     final media = MediaQuery.of(context);
     final scaler = media.textScaler.clamp(maxScaleFactor: 1.3);
     final double ts = math.max(1.0, scaler.scale(14) / 14);
-    return Material(
-      color: Ui.background,
-      child: SafeArea(
-        bottom: false,
-        child: MediaQuery(
-          data: media.copyWith(textScaler: scaler),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Positioned.fill(
-                child: IgnorePointer(child: CustomPaint(painter: _BackdropPainter())),
-              ),
-              LayoutBuilder(builder: (context, box) {
-                final double height = box.maxHeight.isFinite ? box.maxHeight : media.size.height;
-                final double inner = math.max(0.0, height - 24);
-                final double diary = (inner - _fixedBlocks).clamp(340.0, 400.0).toDouble();
-                return SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: inner),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _header(),
-                            Stack(
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 36),
-                                  child: SizedBox(
-                                    height: diary,
-                                    width: double.infinity,
-                                    child: _diary(ts),
+    // Back leaves edit mode first. Sheets are their own routes, so they close
+    // before this. A hidden page never holds the back button.
+    final bool holdBack = _editing && TickerMode.of(context);
+    return PopScope<Object?>(
+      canPop: !holdBack,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _exitEdit();
+      },
+      child: Material(
+        color: Ui.background,
+        child: SafeArea(
+          bottom: false,
+          child: MediaQuery(
+            data: media.copyWith(textScaler: scaler),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(child: CustomPaint(painter: _BackdropPainter())),
+                ),
+                LayoutBuilder(builder: (context, box) {
+                  final double height = box.maxHeight.isFinite ? box.maxHeight : media.size.height;
+                  final double inner = math.max(0.0, height - 24);
+                  final double diary = (inner - _fixedBlocks).clamp(340.0, 400.0).toDouble();
+                  return SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: inner),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _header(),
+                              Stack(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 36),
+                                    child: SizedBox(
+                                      height: diary,
+                                      width: double.infinity,
+                                      child: _diary(ts),
+                                    ),
                                   ),
-                                ),
-                                Positioned(
-                                  top: 0,
-                                  left: 0,
-                                  right: 0,
-                                  child: IgnorePointer(child: Center(child: _profiles())),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            _scrubber(),
-                            const SizedBox(height: 8),
-                            _chips(),
-                            const SizedBox(height: 10),
-                          ],
-                        ),
-                        _addButton(),
-                      ],
+                                  Positioned(
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    child: IgnorePointer(child: Center(child: _profiles())),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              _locked(_scrubber()),
+                              const SizedBox(height: 8),
+                              _locked(_chips()),
+                              const SizedBox(height: 10),
+                            ],
+                          ),
+                          _locked(_addButton()),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              }),
-            ],
+                  );
+                }),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  // Dims and disables a control while a page is being edited.
+  Widget _locked(Widget child) {
+    return IgnorePointer(
+      ignoring: _editing,
+      child: Opacity(opacity: _editing ? 0.45 : 1, child: child),
+    );
+  }
+
   Widget _header() {
     return SizedBox(
       height: 60,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 50),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('خاطره‌ها', style: Ui.hero.copyWith(fontSize: 25, height: 1.25)),
-                        const SizedBox(width: 5),
-                        Icon(Icons.favorite_rounded, size: 15, color: Ui.ruby),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text('دفتر خاطره‌های دونفره', style: Ui.note.copyWith(height: 1.4)),
-                  ],
+      child: LayoutBuilder(builder: (context, box) {
+        final double editWidth = math.min(124.0, box.maxWidth * 0.34);
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: math.max(50.0, editWidth + 4)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('خاطره‌ها', style: Ui.hero.copyWith(fontSize: 25, height: 1.25)),
+                          const SizedBox(width: 5),
+                          Icon(Icons.favorite_rounded, size: 15, color: Ui.ruby),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text('دفتر خاطره‌های دونفره', style: Ui.note.copyWith(height: 1.4)),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            right: 0,
-            top: 6,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                _stopPlayback();
-                widget.onHome();
-              },
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Center(
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Ui.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Ui.stroke),
-                      boxShadow: [
-                        BoxShadow(color: Ui.primary.withAlpha(25), blurRadius: 10, offset: const Offset(0, 4)),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      color: Ui.primary,
-                      size: 26,
-                      textDirection: TextDirection.ltr,
+            Positioned(
+              right: 0,
+              top: 6,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (_editing) {
+                    _exitEdit();
+                    return;
+                  }
+                  _stopPlayback();
+                  widget.onHome();
+                },
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Ui.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Ui.stroke),
+                        boxShadow: [
+                          BoxShadow(color: Ui.primary.withAlpha(25), blurRadius: 10, offset: const Offset(0, 4)),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        color: Ui.primary,
+                        size: 26,
+                        textDirection: TextDirection.ltr,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
+            Positioned(
+              left: 0,
+              top: 8,
+              width: editWidth,
+              height: 40,
+              child: _editButton(box.maxWidth < 320 ? 8 : 12),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  Widget _editButton(double padding) {
+    return Material(
+      color: _editing ? Ui.blush : Ui.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Ui.stroke),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _editing ? _exitEdit : _enterEdit,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: padding),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              textDirection: TextDirection.rtl,
+              children: [
+                Icon(Icons.edit_outlined, size: 18, color: Ui.primary, textDirection: TextDirection.ltr),
+                const SizedBox(width: 5),
+                Text(
+                  'ویرایش صفحه',
+                  maxLines: 1,
+                  style: Ui.label.copyWith(
+                    fontSize: 12.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: Ui.primary,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -547,73 +1174,187 @@ class _MemoriesPageState extends State<MemoriesPage> {
   }
 
   Widget _diary(double ts) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: Ui.pearl,
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: Ui.stroke),
-            boxShadow: [BoxShadow(color: Ui.primary.withAlpha(32), blurRadius: 18, offset: const Offset(0, 7))],
+    return LayoutBuilder(builder: (context, box) {
+      final page = Size(math.max(1.0, box.maxWidth - 6), math.max(1.0, box.maxHeight - 6));
+      final metrics = _Metrics(DefaultTextStyle.of(context).style, MediaQuery.textScalerOf(context), ts);
+      _pageSize = page;
+      _metrics = metrics;
+      final _Memory? editing = _editing && _pages.isNotEmpty ? _current : null;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Ui.pearl,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: Ui.stroke),
+              boxShadow: [BoxShadow(color: Ui.primary.withAlpha(32), blurRadius: 18, offset: const Offset(0, 7))],
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(3),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(23),
-            child: _pages.isEmpty
-                ? Center(child: Text('هنوز خاطره‌ای نیست', style: Ui.title))
-                : Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: PageView.builder(
-                      controller: _controller,
-                      physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
-                      itemCount: _pages.length,
-                      onPageChanged: _onPageChanged,
-                      itemBuilder: (context, i) => AnimatedBuilder(
-                        animation: _controller,
-                        child: _page(_pages[i], i, ts),
-                        builder: (context, child) {
-                          double delta = 0;
-                          if (_controller.hasClients &&
-                              _controller.position.hasPixels &&
-                              _controller.position.hasContentDimensions) {
-                            delta = ((_controller.page ?? i.toDouble()) - i).clamp(-1.0, 1.0).toDouble();
-                          }
-                          return Transform(
-                            alignment: delta > 0 ? Alignment.centerRight : Alignment.centerLeft,
-                            transform: Matrix4.identity()
-                              ..setEntry(3, 2, 0.0012)
-                              ..rotateY(delta * 0.4),
-                            child: Transform.scale(scale: 1 - delta.abs() * 0.04, child: child),
-                          );
-                        },
+          Padding(
+            padding: const EdgeInsets.all(3),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(23),
+              child: _pages.isEmpty
+                  ? Center(child: Text('هنوز خاطره‌ای نیست', style: Ui.title))
+                  : Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: PageView.builder(
+                        controller: _controller,
+                        physics: _editing
+                            ? const NeverScrollableScrollPhysics()
+                            : const PageScrollPhysics(parent: ClampingScrollPhysics()),
+                        itemCount: _pages.length,
+                        onPageChanged: _onPageChanged,
+                        itemBuilder: (context, i) => AnimatedBuilder(
+                          animation: _controller,
+                          child: _page(_pages[i], i, page, metrics),
+                          builder: (context, child) {
+                            double delta = 0;
+                            if (_controller.hasClients &&
+                                _controller.position.hasPixels &&
+                                _controller.position.hasContentDimensions) {
+                              delta = ((_controller.page ?? i.toDouble()) - i).clamp(-1.0, 1.0).toDouble();
+                            }
+                            return Transform(
+                              alignment: delta > 0 ? Alignment.centerRight : Alignment.centerLeft,
+                              transform: Matrix4.identity()
+                                ..setEntry(3, 2, 0.0012)
+                                ..rotateY(delta * 0.4),
+                              child: Transform.scale(scale: 1 - delta.abs() * 0.04, child: child),
+                            );
+                          },
+                        ),
                       ),
                     ),
-                  ),
+            ),
           ),
-        ),
-        Positioned(
-          right: 3,
-          bottom: 3,
-          child: IgnorePointer(child: CustomPaint(size: const Size(28, 28), painter: _CurlPainter())),
-        ),
-        if (_pages.isNotEmpty)
           Positioned(
-            left: 6,
-            top: 6,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _openMenu,
-              child: SizedBox(
-                width: 34,
-                height: 34,
-                child: Icon(Icons.more_horiz_rounded, color: Ui.muted, size: 22),
+            right: 3,
+            bottom: 3,
+            child: IgnorePointer(child: CustomPaint(size: const Size(28, 28), painter: _CurlPainter())),
+          ),
+          if (editing != null)
+            Positioned(
+              left: 3,
+              top: 3,
+              width: page.width,
+              height: page.height,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(23),
+                child: _EditLayer(
+                  key: ValueKey<int>(editing.id),
+                  pageSize: page,
+                  layout: () => _layoutPage(editing, page, metrics),
+                  selected: _selected,
+                  onSelect: _select,
+                  onChanged: _refresh,
+                ),
+              ),
+            ),
+          if (editing != null)
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 10,
+              height: 48,
+              child: _toolbar(_layoutPage(editing, page, metrics)),
+            ),
+          if (_pages.isNotEmpty)
+            Positioned(
+              left: 6,
+              top: 6,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _openMenu,
+                child: SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: Icon(Icons.more_horiz_rounded, color: Ui.muted, size: 22),
+                ),
+              ),
+            ),
+        ],
+      );
+    });
+  }
+
+  Widget _toolbar(List<_Placed> visible) {
+    final int at = visible.indexWhere((p) => p.element.id == _selected);
+    final bool has = at >= 0;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Ui.white.withAlpha(235),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: Ui.primary.withAlpha(45), blurRadius: 12, offset: const Offset(0, 4))],
+      ),
+      child: Row(
+        textDirection: TextDirection.rtl,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: _tool('تمام', Icons.check_rounded, _exitEdit, primary: true)),
+          const SizedBox(width: 4),
+          Expanded(child: _tool('حذف', Icons.delete_outline_rounded, has ? _deleteSelected : null)),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _tool(
+              'جلوتر',
+              Icons.flip_to_front_rounded,
+              has && at < visible.length - 1 ? () => _shiftLayer(1) : null,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _tool('عقب‌تر', Icons.flip_to_back_rounded, has && at > 0 ? () => _shiftLayer(-1) : null),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tool(String label, IconData icon, VoidCallback? onTap, {bool primary = false}) {
+    final Color color = primary ? Ui.white : Ui.primary;
+    return Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: primary ? Ui.accent : null,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    textDirection: TextDirection.rtl,
+                    children: [
+                      Icon(icon, size: 18, color: color, textDirection: TextDirection.ltr),
+                      const SizedBox(width: 4),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        style: Ui.label.copyWith(
+                          fontSize: 12.5,
+                          height: 1.3,
+                          color: primary ? Ui.white : Ui.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 
@@ -627,145 +1368,167 @@ class _MemoriesPageState extends State<MemoriesPage> {
     );
   }
 
-  Widget _page(_Memory m, int i, double ts) {
-    return LayoutBuilder(builder: (context, box) {
-      final double caption = 34 * ts;
-      final double body = 42 * ts;
-      final double number = 18 * ts;
-      const double top = 31;
-      const double bottom = 6;
-      final double free = box.maxHeight - top - bottom - caption - body - number - 44 - 6;
-      final double photo = math.max(0.0, math.min(free, (box.maxHeight + 6) * 0.46));
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [Ui.white, Ui.pearl],
-              ),
+  Widget _page(_Memory m, int i, Size page, _Metrics metrics) {
+    final grid = _Grid(page, metrics.ts);
+    final bool hasPhoto = m.hasPhoto;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Ui.white, Ui.pearl],
             ),
           ),
-          CustomPaint(painter: _DashedBorderPainter()),
-          if (m.strokes.isNotEmpty)
-            IgnorePointer(child: CustomPaint(painter: _StrokePainter(m.strokes, m.aspect))),
-          _decor(Icons.auto_awesome_rounded, 13, top: 13, right: 17),
-          _decor(Icons.favorite_border_rounded, 15, top: 22, right: 42),
-          _decor(Icons.local_florist_outlined, 14, bottom: 8, left: 13),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, top, 14, bottom),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        ),
+        if (!hasPhoto)
+          Positioned(
+            left: _Grid.side + 28,
+            right: _Grid.side + 28,
+            top: grid.areaTop,
+            height: grid.areaHeight,
+            child: IgnorePointer(child: CustomPaint(painter: _RuledPainter(grid.line))),
+          ),
+        for (final p in _layoutPage(m, page, metrics))
+          Positioned(
+            key: ValueKey<int>(p.element.id),
+            left: p.center.dx - p.size.width / 2,
+            top: p.center.dy - p.size.height / 2,
+            width: p.size.width,
+            height: p.size.height,
+            child: Transform.rotate(angle: p.angle, child: _content(m, p)),
+          ),
+        // Page furniture stays fixed and above every element.
+        IgnorePointer(child: CustomPaint(painter: _DashedBorderPainter())),
+        _decor(Icons.auto_awesome_rounded, 13, top: 13, right: 17),
+        _decor(Icons.favorite_border_rounded, 15, top: 22, right: 42),
+        _decor(Icons.local_florist_outlined, 14, bottom: 8, left: 13),
+        if (hasPhoto)
+          Positioned(
+            right: _Grid.side,
+            top: _Grid.top + grid.photo * 0.3,
+            width: math.max(0.0, (grid.contentWidth - grid.frameWidth) / 2 - 16),
+            height: grid.photo * 0.5,
+            child: IgnorePointer(child: CustomPaint(painter: _DoodlePainter())),
+          ),
+        Positioned(
+          left: _Grid.side,
+          right: _Grid.side,
+          bottom: _Grid.bottom,
+          height: grid.number,
+          child: IgnorePointer(
+            child: Row(
               children: [
-                if (m.scene != null) ...[
-                  SizedBox(height: photo, child: _photoArea(m, photo)),
-                  const SizedBox(height: 4),
-                  SizedBox(height: caption, child: _caption(m)),
-                  SizedBox(
-                    height: body,
-                    child: Center(
-                      child: Text(
-                        _fa(m.body),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: Ui.body.copyWith(fontSize: 14, height: 1.45),
-                      ),
+                const SizedBox(width: 26),
+                Icon(Icons.favorite_rounded, size: 10, color: Ui.rose),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'صفحه ${_fa(i + 1)} از ${_fa(_pages.length)}',
+                      style: Ui.note.copyWith(fontSize: 12, height: 1.3),
                     ),
-                  ),
-                ] else ...[
-                  SizedBox(
-                    height: caption,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 26),
-                      child: _caption(m),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  SizedBox(height: photo + body, child: _textArea(m, photo + body, ts)),
-                ],
-                const Spacer(),
-                SizedBox(
-                  height: 44,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: m.place.isEmpty
-                            ? const SizedBox()
-                            : Align(alignment: Alignment.centerRight, child: _placeChip(m.place)),
-                      ),
-                      if (m.voice > 0) ...[
-                        const SizedBox(width: 8),
-                        _VoiceBar(
-                          width: 148,
-                          seconds: m.voice,
-                          elapsedMs: _playId == m.id ? _playMs : 0,
-                          started: _playId == m.id,
-                          playing: _playId == m.id && !_paused,
-                          onToggle: () => _togglePlay(m),
-                          onPaint: () {
-                            if (_playId == m.id) _painted = true;
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 2),
-                SizedBox(
-                  height: number,
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 26),
-                      Icon(Icons.favorite_rounded, size: 10, color: Ui.rose),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            'صفحه ${_fa(i + 1)} از ${_fa(_pages.length)}',
-                            style: Ui.note.copyWith(fontSize: 12, height: 1.3),
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      );
-    });
+        ),
+      ],
+    );
   }
 
-  Widget _caption(_Memory m) {
-    final empty = m.title.isEmpty;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Flexible(
+  // Uniformly scales content drawn at its natural size.
+  Widget _scaled(Size design, Widget child) {
+    return FittedBox(
+      fit: BoxFit.fill,
+      child: SizedBox(width: design.width, height: design.height, child: child),
+    );
+  }
+
+  Widget _content(_Memory m, _Placed p) {
+    final e = p.element;
+    switch (e.kind) {
+      case _Kind.photo:
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _openViewer(m),
+          child: _scaled(p.design, _polaroid(e)),
+        );
+      case _Kind.title:
+        return IgnorePointer(
           child: CustomPaint(
             painter: _UnderlinePainter(),
             child: Padding(
               padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                empty ? 'خاطره تازه' : _fa(m.title),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Ui.heading.copyWith(fontSize: 20, height: 1.3, color: empty ? Ui.muted : Ui.ink),
+              child: Center(
+                child: Text(
+                  m.title.isEmpty ? 'خاطره تازه' : _fa(m.title),
+                  maxLines: p.lines,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.rtl,
+                  style: p.style,
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Icon(Icons.favorite_border_rounded, size: 12, color: Ui.ruby),
-        const SizedBox(width: 4),
-        Text(_fa(m.date), maxLines: 1, style: Ui.note.copyWith(height: 1.3)),
-      ],
-    );
+        );
+      case _Kind.date:
+        return IgnorePointer(
+          child: _scaled(
+            p.design,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              textDirection: TextDirection.rtl,
+              children: [
+                Icon(Icons.favorite_border_rounded, size: 12, color: Ui.ruby),
+                const SizedBox(width: 4),
+                Flexible(child: Text(_fa(m.date), maxLines: 1, style: Ui.note.copyWith(height: 1.3))),
+              ],
+            ),
+          ),
+        );
+      case _Kind.body:
+        return IgnorePointer(
+          child: m.body.isEmpty
+              ? _scaled(p.design, Icon(Icons.favorite_border_rounded, color: Ui.blush, size: 30))
+              : Text(
+                  _fa(m.body),
+                  maxLines: p.lines,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.rtl,
+                  style: p.style,
+                ),
+        );
+      case _Kind.place:
+        return IgnorePointer(child: _scaled(p.design, _placeChip(m.place)));
+      case _Kind.voice:
+        return _scaled(
+          p.design,
+          Center(
+            child: _VoiceBar(
+              width: 148,
+              seconds: m.voice,
+              elapsedMs: _playId == m.id ? _playMs : 0,
+              started: _playId == m.id,
+              playing: _playId == m.id && !_paused,
+              onToggle: () => _togglePlay(m),
+              onPaint: () {
+                if (_playId == m.id) _painted = true;
+              },
+            ),
+          ),
+        );
+      case _Kind.sticker:
+        return IgnorePointer(child: _scaled(p.design, _sticker(e.sticker)));
+      case _Kind.drawing:
+        return IgnorePointer(child: CustomPaint(size: p.size, painter: _StrokePainter(m.strokes, null)));
+    }
   }
 
   Widget _placeChip(String place) {
@@ -778,7 +1541,8 @@ class _MemoriesPageState extends State<MemoriesPage> {
         border: Border.all(color: Ui.stroke),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        textDirection: TextDirection.rtl,
         children: [
           Flexible(
             child: Text(
@@ -795,88 +1559,44 @@ class _MemoriesPageState extends State<MemoriesPage> {
     );
   }
 
-  Widget _sticker(int kind, int slot) {
-    return Transform.rotate(
-      angle: slot.isEven ? 0.18 : -0.18,
-      child: Container(
-        width: 24,
-        height: 24,
-        decoration: BoxDecoration(
-          color: Ui.light,
-          shape: BoxShape.circle,
-          border: Border.all(color: Ui.white, width: 1.5),
-          boxShadow: [BoxShadow(color: Ui.primary.withAlpha(30), blurRadius: 5)],
-        ),
-        child: Center(child: _StickerGlyph(kind: kind, size: 15)),
+  Widget _sticker(int kind) {
+    return Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        color: Ui.light,
+        shape: BoxShape.circle,
+        border: Border.all(color: Ui.white, width: 1.5),
+        boxShadow: [BoxShadow(color: Ui.primary.withAlpha(30), blurRadius: 5)],
       ),
+      child: Center(child: _StickerGlyph(kind: kind, size: 15)),
     );
   }
 
-  // Real uploaded photos replace these code-drawn scenes once the gallery and
-  // backend are connected.
-  Widget _photoArea(_Memory m, double height) {
-    return LayoutBuilder(builder: (context, box) {
-      final double width = box.maxWidth;
-      final double ph = math.max(0.0, height - 10);
-      final double pw = math.max(0.0, math.min(ph * 0.94, width - 100));
-      final double side = (width - pw) / 2;
-      final double inset = math.max(0.0, math.min(side - 42, 30.0));
-      final double run = math.max(0.0, height - 24);
-      const right = [true, false, true, false, true, false];
-      const vertical = [0.06, 0.28, 0.42, 0.57, 0.80, 0.90];
-      final horizontal = [0.0, inset, inset, 0.0, 2.0, inset];
-      return Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            right: 0,
-            top: height * 0.3,
-            width: math.max(0.0, side - 16),
-            height: height * 0.5,
-            child: IgnorePointer(child: CustomPaint(painter: _DoodlePainter())),
+  // The polaroid frame and tape surround both uploaded photos and demo scenes.
+  Widget _polaroid(_Element e) {
+    final bytes = e.bytes;
+    return Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(6, 6, 6, 15),
+          decoration: BoxDecoration(
+            color: Ui.white,
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: [
+              BoxShadow(color: Ui.ink.withAlpha(30), blurRadius: 10, offset: const Offset(0, 5)),
+            ],
           ),
-          Positioned(
-            left: side,
-            top: 5,
-            width: pw,
-            height: ph,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _openViewer(m),
-              child: Transform.rotate(
-                angle: -3 * math.pi / 180,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  fit: StackFit.expand,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 15),
-                      decoration: BoxDecoration(
-                        color: Ui.white,
-                        borderRadius: BorderRadius.circular(6),
-                        boxShadow: [
-                          BoxShadow(color: Ui.ink.withAlpha(30), blurRadius: 10, offset: const Offset(0, 5)),
-                        ],
-                      ),
-                      child: _SceneArt(kind: m.scene ?? 0),
-                    ),
-                    Positioned(left: -14, top: 2, child: _tape(-0.65)),
-                    Positioned(right: -14, top: 2, child: _tape(0.65)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          for (int s = 0; s < math.min(6, m.stickers.length); s++)
-            Positioned(
-              right: right[s] ? horizontal[s] : null,
-              left: right[s] ? null : horizontal[s],
-              top: run * vertical[s],
-              child: IgnorePointer(child: _sticker(m.stickers[s], s)),
-            ),
-        ],
-      );
-    });
+          child: bytes == null
+              ? _SceneArt(kind: e.scene ?? 0)
+              : ClipRRect(borderRadius: BorderRadius.circular(4), child: _UploadedImage(bytes: bytes)),
+        ),
+        Positioned(left: -14, top: 2, child: _tape(-0.65)),
+        Positioned(right: -14, top: 2, child: _tape(0.65)),
+      ],
+    );
   }
 
   Widget _tape(double angle) {
@@ -885,45 +1605,6 @@ class _MemoriesPageState extends State<MemoriesPage> {
         angle: angle,
         child: Container(width: 44, height: 13, color: Ui.rose.withAlpha(165)),
       ),
-    );
-  }
-
-  Widget _textArea(_Memory m, double height, double ts) {
-    final double line = 15 * 1.8 * ts;
-    final int lines = math.max(1, (height / line).floor());
-    final double run = math.max(0.0, height - 24);
-    const right = [true, false, true, false, true, false];
-    const vertical = [0.02, 0.22, 0.42, 0.62, 0.82, 0.96];
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: CustomPaint(
-              painter: _RuledPainter(line),
-              child: m.body.isEmpty
-                  ? Center(child: Icon(Icons.favorite_border_rounded, color: Ui.blush, size: 30))
-                  : Align(
-                      alignment: Alignment.topCenter,
-                      child: Text(
-                        _fa(m.body),
-                        maxLines: lines,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: Ui.body.copyWith(fontSize: 15, height: 1.8),
-                      ),
-                    ),
-            ),
-          ),
-        ),
-        for (int s = 0; s < math.min(6, m.stickers.length); s++)
-          Positioned(
-            right: right[s] ? 1 : null,
-            left: right[s] ? null : 1,
-            top: run * vertical[s],
-            child: IgnorePointer(child: _sticker(m.stickers[s], s)),
-          ),
-      ],
     );
   }
 
@@ -1044,7 +1725,347 @@ class _MemoriesPageState extends State<MemoriesPage> {
   }
 }
 
+// ------------------------------------------------------------------ editing
+
+enum _Drag { idle, tap, move, resize, rotate, pinch, done }
+
+// State of an element at the moment a gesture grabbed it.
+class _Grab {
+  _Grab(_Placed p)
+      : element = p.element,
+        center = p.visualCenter,
+        width = p.size.width,
+        frameWidth = p.frame.width,
+        frameOffset = p.frame.center,
+        angle = p.angle,
+        zoom = p.element.zoom;
+
+  final _Element element;
+  final Offset center;
+  final double width;
+  final double frameWidth;
+  final Offset frameOffset;
+  final double angle;
+  final double zoom;
+}
+
+// One layer over the whole page does its own hit testing, so element gestures
+// work at any angle and never compete with each other, the pager or the scroll.
+class _EditLayer extends StatefulWidget {
+  const _EditLayer({
+    super.key,
+    required this.pageSize,
+    required this.layout,
+    required this.selected,
+    required this.onSelect,
+    required this.onChanged,
+  });
+
+  final Size pageSize;
+  final List<_Placed> Function() layout;
+  final int? selected;
+  final ValueChanged<int?> onSelect;
+  final VoidCallback onChanged;
+
+  @override
+  State<_EditLayer> createState() => _EditLayerState();
+}
+
+class _EditLayerState extends State<_EditLayer> {
+  final Map<int, Offset> _points = <int, Offset>{};
+  _Drag _drag = _Drag.idle;
+  _Grab? _grab;
+  int? _primary;
+  int? _secondary;
+  Offset _origin = Offset.zero;
+  double _distance = 1;
+  double _reach = 1;
+  double _bearing = 0;
+
+  _Placed? _find(List<_Placed> placed, int? id) {
+    for (final p in placed) {
+      if (p.element.id == id) return p;
+    }
+    return null;
+  }
+
+  // Topmost element under the finger; exact bounds win over the touch margin.
+  _Placed? _hit(List<_Placed> placed, Offset at) {
+    for (final bool generous in [false, true]) {
+      for (final p in placed.reversed) {
+        final local = _rotate(at - p.center, -p.angle);
+        final rect = generous
+            ? Rect.fromCenter(
+                center: p.frame.center,
+                width: math.max(32.0, p.frame.width) + 8,
+                height: math.max(32.0, p.frame.height) + 8,
+              )
+            : p.frame;
+        if (rect.contains(local)) return p;
+      }
+    }
+    return null;
+  }
+
+  // Selection rect; tiny elements get a roomier one so the body stays grabbable.
+  Rect _outline(_Placed p) => Rect.fromCenter(
+        center: p.frame.center,
+        width: math.max(56.0, p.frame.width + 8),
+        height: math.max(56.0, p.frame.height + 8),
+      );
+
+  // Keeps a handle inside the card and clear of the menu, profiles and toolbar.
+  Offset _inside(Offset p) {
+    final size = widget.pageSize;
+    final double x = p.dx.clamp(18.0, math.max(18.0, size.width - 18)).toDouble();
+    double y = p.dy.clamp(18.0, math.max(18.0, size.height - 74)).toDouble();
+    if (x < 52 && y < 52) y = 52;
+    if ((x - size.width / 2).abs() < 66 && y < 38) y = 38;
+    return Offset(x, y);
+  }
+
+  // [rotate (physical top-right), resize (physical bottom-left)]
+  List<Offset> _handles(_Placed p) {
+    final rect = _outline(p);
+    Offset turn = _inside(p.center + _rotate(rect.topRight, p.angle));
+    final Offset size = _inside(p.center + _rotate(rect.bottomLeft, p.angle));
+    if ((turn - size).distance < 44) {
+      final double x = size.dx + 44 <= widget.pageSize.width - 18 ? size.dx + 44 : size.dx - 44;
+      turn = Offset(x, turn.dy);
+    }
+    return [turn, size];
+  }
+
+  void _down(int pointer, Offset at) {
+    if (_points.length >= 2) return;
+    _points[pointer] = at;
+    final placed = widget.layout();
+
+    if (_points.length == 1) {
+      _primary = pointer;
+      _secondary = null;
+      _origin = at;
+      _grab = null;
+      _drag = _Drag.tap;
+      final current = _find(placed, widget.selected);
+      if (current != null) {
+        final handles = _handles(current);
+        final double toTurn = (at - handles[0]).distance;
+        final double toSize = (at - handles[1]).distance;
+        if (math.min(toTurn, toSize) <= _handleReach) {
+          final grab = _Grab(current);
+          _grab = grab;
+          _drag = toTurn <= toSize ? _Drag.rotate : _Drag.resize;
+          _reach = (at - grab.center).distance;
+          _distance = math.max(24.0, _reach);
+          _bearing = _angleOf(at - grab.center);
+          return;
+        }
+      }
+      final hit = _hit(placed, at);
+      if (hit != null) _grab = _Grab(hit);
+      return;
+    }
+
+    // A second finger turns the gesture into a pinch.
+    _secondary = pointer;
+    final first = _points[_primary];
+    if (_drag == _Drag.done || first == null) return;
+    final middle = (first + at) / 2;
+    final target = _find(placed, _grab?.element.id) ?? _hit(placed, at) ?? _hit(placed, middle);
+    if (target == null) {
+      _drag = _Drag.done;
+      return;
+    }
+    // Starts from the current transform, so nothing is applied twice.
+    _grab = _Grab(target);
+    _drag = _Drag.pinch;
+    _origin = middle;
+    _distance = math.max(1.0, (at - first).distance);
+    _bearing = _angleOf(at - first);
+    widget.onSelect(target.element.id);
+  }
+
+  void _move(int pointer, Offset at) {
+    if (!_points.containsKey(pointer)) return;
+    _points[pointer] = at;
+    final grab = _grab;
+    if (grab == null) {
+      // A drag on empty paper does nothing.
+      if (_drag == _Drag.tap && (at - _origin).distance > 10) _drag = _Drag.done;
+      return;
+    }
+    if (_find(widget.layout(), grab.element.id) == null) {
+      _drag = _Drag.done;
+      return;
+    }
+    switch (_drag) {
+      case _Drag.tap:
+        if (pointer != _primary || (at - _origin).distance <= 6) return;
+        _drag = _Drag.move;
+        _origin = at; // anchor here so the element never jumps
+        widget.onSelect(grab.element.id);
+        break;
+      case _Drag.move:
+        if (pointer != _primary) return;
+        _apply(grab, grab.center + (at - _origin), grab.angle);
+        break;
+      case _Drag.resize:
+        if (pointer != _primary) return;
+        final double change = (at - grab.center).distance - _reach;
+        _apply(grab, grab.center, grab.angle, scale: (_distance + change) / _distance);
+        break;
+      case _Drag.rotate:
+        if (pointer != _primary) return;
+        _apply(grab, grab.center, _turned(grab.angle, _angleOf(at - grab.center) - _bearing));
+        break;
+      case _Drag.pinch:
+        final a = _points[_primary];
+        final b = _points[_secondary];
+        if (a == null || b == null) return;
+        _apply(
+          grab,
+          grab.center + ((a + b) / 2 - _origin),
+          _turned(grab.angle, _angleOf(b - a) - _bearing),
+          scale: (b - a).distance / _distance,
+        );
+        break;
+      case _Drag.idle:
+      case _Drag.done:
+        break;
+    }
+  }
+
+  // Snaps softly to upright, only while the user is really rotating.
+  double _turned(double start, double change) {
+    final double delta = _wrapAngle(change);
+    final double angle = _wrapAngle(start + delta);
+    return angle.abs() < _snapAngle && delta.abs() > 0.035 ? 0.0 : angle;
+  }
+
+  void _apply(_Grab grab, Offset center, double angle, {double? scale}) {
+    final page = widget.pageSize;
+    final e = grab.element;
+    double k = 1;
+    if (scale != null && grab.frameWidth > 0) {
+      double low = 0.12;
+      double high = 1.0;
+      if (e.kind == _Kind.sticker) {
+        low = 0.06;
+        high = 0.35;
+      } else if (e.kind == _Kind.voice) {
+        low = 0.35;
+        high = 0.95;
+      } else if (e.kind == _Kind.place) {
+        low = 0.2;
+        high = 0.9;
+      }
+      final double min = math.min(low * page.width, grab.frameWidth);
+      final double max = math.max(high * page.width, grab.frameWidth);
+      k = (grab.frameWidth * scale).clamp(min, max).toDouble() / grab.frameWidth;
+    }
+    final origin = _keepOnPage(center, page) - _rotate(grab.frameOffset * k, angle);
+    e.cx = origin.dx / page.width;
+    e.cy = origin.dy / page.height;
+    e.angle = angle;
+    e.touched = true;
+    if (scale != null) {
+      e.w = grab.width * k / page.width;
+      if (e.isText) e.zoom = (grab.zoom * k).clamp(0.5, 1.8).toDouble();
+    }
+    widget.onChanged();
+  }
+
+  void _up(int pointer, {bool cancelled = false}) {
+    if (_points.remove(pointer) == null) return;
+    if (!cancelled && _drag == _Drag.tap && pointer == _primary) {
+      widget.onSelect(_grab?.element.id);
+    }
+    if (_points.isEmpty) {
+      _drag = _Drag.idle;
+      _grab = null;
+      _primary = null;
+      _secondary = null;
+    } else {
+      _drag = _Drag.done;
+    }
+  }
+
+  Widget _handle(Offset at, IconData icon) {
+    return Positioned(
+      left: at.dx - 14,
+      top: at.dy - 14,
+      width: 28,
+      height: 28,
+      child: IgnorePointer(
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Ui.white,
+            border: Border.all(color: Ui.primary, width: 1.5),
+            boxShadow: [BoxShadow(color: Ui.primary.withAlpha(60), blurRadius: 6)],
+          ),
+          child: Icon(icon, size: 16, color: Ui.primary, textDirection: TextDirection.ltr),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = _find(widget.layout(), widget.selected);
+    final handles = selected == null ? null : _handles(selected);
+    // The empty drag callbacks stop the outer page from scrolling.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: (_) {},
+      onHorizontalDragUpdate: (_) {},
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (event) => _down(event.pointer, event.localPosition),
+        onPointerMove: (event) => _move(event.pointer, event.localPosition),
+        onPointerUp: (event) => _up(event.pointer),
+        onPointerCancel: (event) => _up(event.pointer, cancelled: true),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (selected != null)
+              IgnorePointer(
+                child: CustomPaint(
+                  painter: _SelectionPainter(selected.center, selected.angle, _outline(selected)),
+                ),
+              ),
+            if (handles != null) _handle(handles[0], Icons.rotate_right_rounded),
+            if (handles != null) _handle(handles[1], Icons.open_in_full_rounded),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // ------------------------------------------------------------------ widgets
+
+class _UploadedImage extends StatelessWidget {
+  const _UploadedImage({required this.bytes});
+  final Uint8List bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.memory(
+      bytes,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      gaplessPlayback: true,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, __, ___) => ColoredBox(
+        color: Ui.light,
+        child: Center(child: Icon(Icons.image_outlined, color: Ui.primary)),
+      ),
+    );
+  }
+}
 
 class _Tile extends StatelessWidget {
   const _Tile({required this.icon, required this.label, required this.onTap});
@@ -1083,11 +2104,12 @@ class _Tile extends StatelessWidget {
 }
 
 class _Button extends StatelessWidget {
-  const _Button({required this.label, required this.onTap, this.primary = false, this.danger = false});
+  const _Button({required this.label, required this.onTap, this.primary = false, this.danger = false, this.icon});
   final String label;
   final VoidCallback? onTap;
   final bool primary;
   final bool danger;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -1112,7 +2134,17 @@ class _Button extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(label, style: filled ? Ui.button : Ui.action),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    textDirection: TextDirection.rtl,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(icon, size: 20, color: filled ? Ui.white : Ui.primary),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(label, style: filled ? Ui.button : Ui.action),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1577,10 +2609,66 @@ class _PlaceSheetState extends State<_PlaceSheet> {
   }
 }
 
-// Demo scene picker. Real gallery/camera picking replaces this sheet later.
-class _PhotoSheet extends StatelessWidget {
-  const _PhotoSheet({required this.current});
+class _PhotoResult {
+  const _PhotoResult({this.scene, this.bytes, this.aspect = 4 / 3, this.remove = false, this.failed = false});
+  final int? scene;
+  final Uint8List? bytes;
+  final double aspect;
+  final bool remove;
+  final bool failed;
+}
+
+// Gallery upload plus demo scenes. Uploaded bytes stay in memory for now and
+// sync to shared storage with the backend later.
+class _PhotoSheet extends StatefulWidget {
+  const _PhotoSheet({required this.current, required this.hasPhoto});
   final int? current;
+  final bool hasPhoto;
+
+  @override
+  State<_PhotoSheet> createState() => _PhotoSheetState();
+}
+
+class _PhotoSheetState extends State<_PhotoSheet> {
+  bool _picking = false;
+
+  Future<void> _upload() async {
+    if (_picking) return;
+    setState(() => _picking = true);
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (!mounted) return;
+      if (file == null) {
+        setState(() => _picking = false);
+        return;
+      }
+      final Uint8List bytes = await file.readAsBytes();
+      if (!mounted) return;
+      if (bytes.isEmpty) {
+        _pop(context, const _PhotoResult(failed: true));
+        return;
+      }
+      double aspect = 4 / 3;
+      try {
+        final image = await decodeImageFromList(bytes);
+        if (image.width > 0 && image.height > 0) aspect = image.width / image.height;
+        image.dispose();
+      } catch (_) {
+        // Unknown size: the frame keeps 4:3 and crops with BoxFit.cover.
+      }
+      if (!mounted) return;
+      _pop(context, _PhotoResult(bytes: bytes, aspect: aspect));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _picking = false);
+      // The page shows the message once the sheet is out of the way.
+      _pop(context, const _PhotoResult(failed: true));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1590,6 +2678,13 @@ class _PhotoSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _Button(
+            label: 'آپلود عکس از گالری',
+            icon: Icons.photo_library_outlined,
+            primary: true,
+            onTap: _picking ? null : _upload,
+          ),
+          const SizedBox(height: 12),
           LayoutBuilder(builder: (context, box) {
             final double width = (box.maxWidth - 20) / 3;
             return Wrap(
@@ -1598,14 +2693,17 @@ class _PhotoSheet extends StatelessWidget {
               children: [
                 for (int i = 0; i < _sceneNames.length; i++)
                   GestureDetector(
-                    onTap: () => _pop(context, i),
+                    onTap: () => _pop(context, _PhotoResult(scene: i)),
                     child: Container(
                       width: width,
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
                         color: Ui.white,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: current == i ? Ui.primary : Ui.stroke, width: current == i ? 2 : 1),
+                        border: Border.all(
+                          color: widget.current == i ? Ui.primary : Ui.stroke,
+                          width: widget.current == i ? 2 : 1,
+                        ),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -1619,7 +2717,7 @@ class _PhotoSheet extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(_sceneNames[i], style: Ui.label),
-                                  if (current == i) ...[
+                                  if (widget.current == i) ...[
                                     const SizedBox(width: 4),
                                     Icon(Icons.check_circle_rounded, size: 14, color: Ui.primary),
                                   ],
@@ -1634,9 +2732,9 @@ class _PhotoSheet extends StatelessWidget {
               ],
             );
           }),
-          if (current != null) ...[
+          if (widget.hasPhoto) ...[
             const SizedBox(height: 10),
-            _Button(label: 'حذف عکس', onTap: () => _pop(context, -1)),
+            _Button(label: 'حذف عکس', onTap: () => _pop(context, const _PhotoResult(remove: true))),
           ],
         ],
       ),
@@ -1784,14 +2882,14 @@ class _StickerSheetState extends State<_StickerSheet> {
   bool _full = false;
 
   void _toggle(int kind) {
-    final list = widget.memory.stickers;
-    if (list.contains(kind)) {
-      list.remove(kind);
+    final m = widget.memory;
+    if (m.hasSticker(kind)) {
+      m.removeSticker(kind);
       _full = false;
-    } else if (list.length >= 6) {
+    } else if (m.stickerTotal >= _maxStickers) {
       _full = true;
     } else {
-      list.add(kind);
+      m.addSticker(kind);
       _full = false;
     }
     setState(() {});
@@ -1825,10 +2923,10 @@ class _StickerSheetState extends State<_StickerSheet> {
                           height: 56,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: widget.memory.stickers.contains(i) ? Ui.blush : Ui.light,
+                            color: widget.memory.hasSticker(i) ? Ui.blush : Ui.light,
                             border: Border.all(
-                              color: widget.memory.stickers.contains(i) ? Ui.primary : Ui.stroke,
-                              width: widget.memory.stickers.contains(i) ? 2 : 1,
+                              color: widget.memory.hasSticker(i) ? Ui.primary : Ui.stroke,
+                              width: widget.memory.hasSticker(i) ? 2 : 1,
                             ),
                           ),
                           child: Center(child: _StickerGlyph(kind: i, size: 27)),
@@ -2062,12 +3160,15 @@ class _DeleteDialog extends StatelessWidget {
 }
 
 class _PhotoViewer extends StatelessWidget {
-  const _PhotoViewer({required this.scene, required this.title});
+  const _PhotoViewer({required this.scene, required this.bytes, required this.aspect, required this.title});
   final int scene;
+  final Uint8List? bytes;
+  final double aspect;
   final String title;
 
   @override
   Widget build(BuildContext context) {
+    final photo = bytes;
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(24),
@@ -2089,7 +3190,16 @@ class _PhotoViewer extends StatelessWidget {
                     child: SizedBox(width: 44, height: 44, child: Icon(Icons.close_rounded, color: Ui.muted)),
                   ),
                 ),
-                AspectRatio(aspectRatio: 1, child: _SceneArt(kind: scene)),
+                if (photo == null)
+                  AspectRatio(aspectRatio: 1, child: _SceneArt(kind: scene))
+                else
+                  AspectRatio(
+                    aspectRatio: aspect.clamp(0.6, 1.8).toDouble(),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: _UploadedImage(bytes: photo),
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 Text(
                   _fa(title),
@@ -2125,6 +3235,32 @@ void _drawDashed(Canvas canvas, Path path, Paint paint) {
       canvas.drawPath(metric.extractPath(at, math.min(at + 4, metric.length)), paint);
     }
   }
+}
+
+class _SelectionPainter extends CustomPainter {
+  _SelectionPainter(this.center, this.angle, this.rect);
+  final Offset center;
+  final double angle;
+  final Rect rect;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(angle);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(8)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = Ui.primary,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SelectionPainter oldDelegate) =>
+      oldDelegate.center != center || oldDelegate.angle != angle || oldDelegate.rect != rect;
 }
 
 class _BackdropPainter extends CustomPainter {

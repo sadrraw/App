@@ -99,6 +99,26 @@ void main() {
     expect(find.byType(BottomNavBar), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('canva edit mode drag element and exit', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app());
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('ویرایش صفحه'));
+    await tester.pumpAndSettle();
+    expect(find.text('تمام'), findsOneWidget);
+    final title = find.text('اولین قرارمون').first;
+    final before = tester.getCenter(title);
+    await tester.drag(title, const Offset(-40, 30));
+    await tester.pumpAndSettle();
+    final after = tester.getCenter(find.text('اولین قرارمون').first);
+    expect((after-before).distance, greaterThan(10));
+    await tester.tap(find.text('تمام'));
+    await tester.pumpAndSettle();
+    expect(find.text('افزودن خاطره'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Widget _rtl(BuildContext context, Widget? child) =>
